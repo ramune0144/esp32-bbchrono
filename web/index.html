@@ -1,0 +1,1692 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0c0e10">
+<meta name="description" content="Read an airsoft chronograph over Wi-Fi or USB">
+<title>Chrono</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<style>
+:root{
+  --bg:#0c0e10; --slab:#15181b; --sunk:#08090a;
+  --line:#23272c; --line2:#2f353b;
+  --fg:#f3f5f3; --fg2:#a6adb4; --fg3:#6d757d;
+  --tally:#ff6a1f; --warn:#ffc53d; --bad:#ff5a5a;
+  --dim:#6d757d; --accent:#ff6a1f;
+  --mono:ui-monospace,SFMono-Regular,"SF Mono",Menlo,Consolas,monospace;
+  --sans:system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans Thai","Helvetica Neue",sans-serif;
+  --r:10px;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{min-height:100vh;display:flex;flex-direction:column;background:var(--bg);color:var(--fg);
+  font-family:var(--sans);font-size:15px;line-height:1.45;-webkit-text-size-adjust:100%;
+  -webkit-font-smoothing:antialiased}
+[hidden]{display:none!important}
+.sp{flex:1}
+
+button,select,input{font:inherit;color:inherit}
+button{cursor:pointer;border-radius:8px;border:1px solid transparent;background:none;padding:.44rem .7rem}
+.ghost{border-color:var(--line2);background:var(--slab);color:var(--fg)}
+.ghost:hover{border-color:var(--fg3)}
+.solid{background:var(--tally);color:#1a0a02;font-weight:650;border-color:transparent}
+.solid:hover{filter:brightness(1.08)}
+.link{padding:.2rem .1rem;color:var(--tally);border:0}
+.link:hover{text-decoration:underline}
+.quiet{color:var(--fg2);border-color:var(--line);background:none}
+.quiet:hover{color:var(--fg);border-color:var(--line2)}
+.risk{color:var(--bad);border-color:#4a2222;background:none}
+.risk:hover{border-color:var(--bad)}
+button:disabled{opacity:.4;cursor:not-allowed}
+a.btn{display:inline-block;text-decoration:none;border-radius:8px;border:1px solid var(--line2);
+  background:var(--slab);padding:.44rem .7rem;color:var(--fg)}
+a.btn:hover{border-color:var(--fg3)}
+input,select{max-width:100%;background:var(--sunk);border:1px solid var(--line2);border-radius:8px;padding:.46rem .55rem;width:100%}
+select{background-image:none}
+input:focus-visible,select:focus-visible,button:focus-visible,a:focus-visible{
+  outline:2px solid var(--tally);outline-offset:2px}
+input[type=number]{font-variant-numeric:tabular-nums}
+
+.top{display:flex;align-items:center;gap:.7rem;padding:.6rem max(.9rem,env(safe-area-inset-left));
+  border-bottom:1px solid var(--line);background:var(--bg);position:sticky;top:0;z-index:6}
+.mark{font-weight:700;font-size:1.02rem;letter-spacing:-.01em}
+.mark span{font-weight:400;color:var(--fg3);font-size:.72rem;margin-left:.35rem;letter-spacing:0}
+.conn{display:flex;align-items:center;gap:.45rem;font-size:.82rem;color:var(--fg2);min-width:0}
+.conn #connText{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tally{width:7px;height:7px;border-radius:1.5px;background:var(--fg3);flex:none}
+.tally.on{background:var(--tally);box-shadow:0 0 0 3px rgba(255,106,31,.16)}
+.tally.wait{background:var(--warn)}
+.net{color:var(--fg3);font-variant-numeric:tabular-nums;white-space:nowrap}
+@media (max-width:560px){
+  .top{flex-wrap:wrap}
+  .conn{order:3;width:100%;border-top:1px solid var(--line);padding-top:.45rem}
+}
+
+.notice{display:flex;align-items:center;gap:.6rem;padding:.45rem .9rem;font-size:.84rem;
+  background:var(--slab);border-bottom:1px solid var(--line);color:var(--fg2)}
+#protoWarn{color:var(--warn)}
+
+.tabs{display:flex;gap:.1rem;padding:0 max(.5rem,env(safe-area-inset-left));
+  border-bottom:1px solid var(--line);overflow-x:auto;scrollbar-width:none}
+.tabs::-webkit-scrollbar{display:none}
+.tabs button{color:var(--fg3);padding:.6rem .7rem;border-radius:0;border-bottom:2px solid transparent;
+  white-space:nowrap}
+.tabs button:hover{color:var(--fg2)}
+.tabs button[aria-selected=true]{color:var(--fg);border-bottom-color:var(--tally)}
+
+main{flex:1;width:100%;max-width:980px;margin:0 auto;
+  padding:1rem max(.9rem,env(safe-area-inset-left)) 3rem}
+.pane{display:grid;gap:1rem}
+.pane>*,.block>*,.panel>*,.fields>*{min-width:0}
+h2{margin:0;font-size:.86rem;font-weight:600;color:var(--fg2)}
+h3{margin:0;font-size:.82rem;font-weight:600;color:var(--fg2)}
+.block{display:grid;gap:.6rem;min-width:0}
+.block-head{display:flex;align-items:center;gap:.6rem;min-height:1.6rem}
+
+.readout{background:var(--slab);border:1px solid var(--line);border-radius:14px;padding:.85rem 1rem 1rem}
+.readout.blank .num{font-size:2.3rem;color:var(--fg3);letter-spacing:0}
+.readout.blank .unit{color:var(--fg3)}
+.readout-top{display:flex;align-items:center;gap:.6rem;min-height:1.4rem}
+.shotno{font-size:.82rem;color:var(--fg2);font-variant-numeric:tabular-nums}
+.flagpill{font-size:.72rem;color:var(--warn);border:1px solid var(--warn);border-radius:999px;padding:.05rem .4rem}
+.value{display:flex;align-items:baseline;gap:.5rem;margin:.15rem 0 .1rem}
+.num{font-size:clamp(3.6rem,19vw,6.6rem);line-height:1;font-weight:700;letter-spacing:-.045em;
+  font-variant-numeric:tabular-nums}
+.unit{font-size:1rem;color:var(--fg2)}
+.metrics{display:grid;grid-template-columns:repeat(3,1fr);gap:1px;background:var(--line);
+  margin-top:.85rem;border-top:1px solid var(--line)}
+.metrics>div{background:var(--slab);padding:.55rem .1rem 0}
+.metrics>div+div{padding-left:.7rem}
+.m-v{font-size:1.06rem;font-variant-numeric:tabular-nums;letter-spacing:-.015em}
+.m-u{font-size:.76rem;color:var(--fg3);margin-left:.3rem}
+
+.gatemap{display:flex;align-items:center;gap:.4rem;margin-left:auto;font-size:.8rem;color:var(--fg3)}
+.gm-g{font-weight:600;transition:color .12s}
+.gm-g.blocked{color:var(--warn)}
+.gm-rail{position:relative;width:52px;height:1px;background:var(--line2)}
+.gm-rail::after{content:"";position:absolute;right:-1px;top:-2px;width:5px;height:5px;
+  background:var(--line2);clip-path:polygon(0 0,100% 50%,0 100%)}
+.gatemap[data-dir=ba] .gm-rail::after{right:auto;left:-1px;transform:scaleX(-1)}
+.gm-dart{position:absolute;top:-2.5px;left:0;width:9px;height:6px;background:var(--tally);
+  clip-path:polygon(0 0,100% 50%,0 100%);opacity:0}
+.gatemap.fire .gm-dart{animation:dartAB .42s ease-out}
+.gatemap[data-dir=ba].fire .gm-dart{animation-name:dartBA}
+@keyframes dartAB{from{opacity:1;transform:translateX(0)}to{opacity:0;transform:translateX(43px)}}
+@keyframes dartBA{from{opacity:1;transform:translateX(43px) scaleX(-1)}
+                  to{opacity:0;transform:translateX(0) scaleX(-1)}}
+@media (prefers-reduced-motion:reduce){.gatemap.fire .gm-dart{animation:none}}
+
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(102px,1fr));gap:1px;
+  background:var(--line);border:1px solid var(--line);border-radius:var(--r);overflow:hidden}
+.stat{background:var(--bg);padding:.5rem .6rem}
+.stat .k{font-size:.74rem;color:var(--fg3)}
+.stat .v{font-size:1.1rem;font-variant-numeric:tabular-nums;letter-spacing:-.015em;margin-top:.05rem}
+.stat .u{font-size:.72rem;color:var(--fg3);margin-left:.2rem}
+
+.gates{display:grid;gap:1px;background:var(--line);border:1px solid var(--line);
+  border-radius:var(--r);overflow:hidden}
+.gate{background:var(--bg);display:grid;grid-template-columns:1.3rem 1fr auto;
+  align-items:center;gap:.7rem;padding:.6rem .7rem}
+.g-id{font-weight:650;color:var(--fg2)}
+.g-main{min-width:0}
+.g-bar{height:5px;border-radius:999px;background:var(--sunk);overflow:hidden}
+.g-bar i{display:block;height:100%;background:var(--fg3);transition:width .25s}
+.g-bar i.live{background:var(--tally)}
+.g-bar i.warn{background:var(--warn)}
+.g-bar i.bad{background:var(--bad)}
+.g-sub{display:flex;gap:.75rem;font-size:.75rem;color:var(--fg3);margin-top:.3rem;font-variant-numeric:tabular-nums}
+.g-sub b{color:var(--fg2);font-weight:500}
+.g-state{font-size:.78rem;color:var(--warn);text-align:right}
+.g-state.bad{color:var(--bad)}
+.beam{font-size:.8rem;color:var(--warn)}
+
+canvas#chart{width:100%;height:auto;display:block;background:var(--sunk);
+  border:1px solid var(--line);border-radius:var(--r)}
+
+.actions{display:flex;align-items:center;gap:.5rem;flex-wrap:wrap}
+.actions select{width:auto;min-width:5.5rem}
+.err{color:var(--bad);font-size:.82rem;margin:0;min-height:1.1em}
+.err.good{color:var(--tally)}
+
+.tablewrap{max-height:66vh;overflow:auto;border:1px solid var(--line);border-radius:var(--r)}
+table{width:100%;border-collapse:collapse;font-family:var(--mono);font-size:.78rem;
+  font-variant-numeric:tabular-nums}
+th,td{padding:.38rem .5rem;text-align:right;white-space:nowrap;border-bottom:1px solid var(--line)}
+th{position:sticky;top:0;background:var(--slab);color:var(--fg3);font-weight:500;font-size:.72rem;
+  text-align:right;z-index:1}
+td:first-child,th:first-child{text-align:left}
+tbody tr:hover td{background:var(--slab)}
+tr.flag td{color:var(--warn)}
+.count{font-size:.8rem;color:var(--fg3);font-variant-numeric:tabular-nums;font-family:var(--sans)}
+
+.rejects{display:grid;gap:.15rem;font-family:var(--mono);font-size:.76rem;color:var(--fg2)}
+.empty{font-size:.82rem;color:var(--fg3)}
+pre#log{background:var(--sunk);border:1px solid var(--line);border-radius:var(--r);margin:0;
+  padding:.6rem;height:240px;overflow:auto;font-size:.74rem;white-space:pre-wrap;color:var(--fg2);
+  font-family:var(--mono)}
+.cmd{display:flex;align-items:center;gap:.5rem;padding:.1rem .1rem .1rem .6rem;
+  background:var(--sunk);border:1px solid var(--line2);border-radius:8px}
+.cmd:focus-within{border-color:var(--tally)}
+.cmd .caret{font-family:var(--mono);color:var(--tally);user-select:none}
+.cmd input{flex:1;min-width:0;border:0;background:none;padding:.5rem 0;
+  font-family:var(--mono);font-size:.85rem}
+.cmd input:focus-visible{outline:none}
+.cmd button{margin:.15rem}
+details{border-top:1px solid var(--line);padding-top:.5rem}
+details summary{cursor:pointer;font-size:.82rem;color:var(--fg2);list-style:none}
+details summary::-webkit-details-marker{display:none}
+details summary::before{content:"+ ";color:var(--fg3)}
+details[open] summary::before{content:"\2212 "}
+details .body{font-size:.82rem;color:var(--fg2);line-height:1.6;max-width:62ch;margin-top:.5rem}
+details .body dt{color:var(--fg);font-weight:600;margin-top:.5rem}
+details .body dd{margin:.1rem 0 0}
+code{font-family:var(--mono);font-size:.92em;background:var(--sunk);border:1px solid var(--line);
+  border-radius:4px;padding:0 .25rem}
+
+.panel{background:var(--slab);border:1px solid var(--line);border-radius:12px;padding:.85rem .9rem;
+  display:grid;gap:.75rem}
+.fields{display:grid;grid-template-columns:repeat(auto-fill,minmax(215px,1fr));gap:.7rem}
+label.f{display:block;font-size:.8rem;color:var(--fg2);min-width:0}
+label.f>input,label.f>select{display:block;width:100%;margin-top:.28rem}
+label.f .lim{color:var(--fg3);font-variant-numeric:tabular-nums;margin-left:.35rem}
+.note{font-size:.8rem;color:var(--fg3);margin:0;max-width:62ch}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:.25rem .9rem;font-size:.82rem}
+.kv dt{color:var(--fg3)}
+.kv dd{margin:0;font-variant-numeric:tabular-nums;text-align:right}
+.netlist{display:grid;gap:.25rem;max-height:190px;overflow:auto}
+.netlist button{display:flex;justify-content:space-between;gap:.8rem;text-align:left;width:100%;
+  border:1px solid var(--line);color:var(--fg)}
+.netlist button:hover{border-color:var(--fg3)}
+.netlist span:last-child{color:var(--fg3);font-variant-numeric:tabular-nums}
+.mask{font-family:var(--mono);letter-spacing:.06em}
+.reveal{display:flex;gap:.9rem;flex-wrap:wrap;align-items:flex-end}
+.reveal>div{display:grid;gap:.2rem;font-size:.8rem;color:var(--fg2)}
+#qrbox{background:#fff;padding:.55rem;border-radius:10px;display:inline-block;line-height:0}
+#qrbox canvas{display:block}
+
+#toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(1.2rem + env(safe-area-inset-bottom));
+  background:var(--slab);border:1px solid var(--line2);border-radius:999px;padding:.45rem .9rem;
+  font-size:.84rem;z-index:20;box-shadow:0 6px 24px rgba(0,0,0,.45);opacity:0;pointer-events:none;
+  transition:opacity .16s,transform .16s}
+#toast.show{opacity:1;transform:translateX(-50%) translateY(-2px)}
+
+@media (min-width:880px){
+  .pane{grid-template-columns:repeat(12,1fr);align-items:start}
+  .pane>*{grid-column:1/-1}
+  #statsBlock{grid-column:1/span 5}
+  #chartBlock{grid-column:6/span 7}
+  .readout{display:grid;grid-template-columns:minmax(0,1fr) minmax(210px,290px);
+    column-gap:1.8rem;align-items:center}
+  .readout-top{grid-column:1/-1}
+  .metrics{grid-template-columns:1fr;margin-top:0;border-top:0;
+    border-left:1px solid var(--line);padding-left:1px}
+  .metrics>div,.metrics>div+div{padding:.5rem .8rem}
+  .gates{grid-template-columns:1fr 1fr}
+}
+
+@media (prefers-color-scheme:light){
+  :root{--bg:#eceee9;--slab:#fff;--sunk:#f4f5f1;--line:#dcded7;--line2:#c7cac1;
+        --fg:#15181a;--fg2:#555c60;--fg3:#7d848a;--dim:#7d848a;
+        --tally:#d9540b;--accent:#d9540b;--warn:#9a6700;--bad:#c62828}
+  .solid{color:#fff}
+  #toast{box-shadow:0 6px 24px rgba(0,0,0,.14)}
+}
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="mark">chrono<span id="appver"></span></div>
+  <div class="sp"></div>
+  <button class="link" id="btnInstall" hidden>Install app</button>
+  <div class="conn">
+    <i class="tally" id="connDot"></i>
+    <span id="connText">Not connected</span>
+    <span class="net" id="netChip" hidden></span>
+  </div>
+  <button class="ghost" id="btnConnect">Connect</button>
+</header>
+
+<div class="notice" id="protoWarn" hidden>
+  <span>Protocol mismatch <span id="protoDetail"></span></span>
+</div>
+<div class="notice" id="updateBar" hidden>
+  <span>A new version of this page is available</span>
+  <button class="link" id="btnReload">Reload</button>
+  <div class="sp"></div>
+  <button class="link" id="btnLater">Dismiss</button>
+</div>
+
+<nav class="tabs" role="tablist">
+  <button role="tab" aria-selected="true"  data-tab="measure">Measure</button>
+  <button role="tab" aria-selected="false" data-tab="history">History</button>
+  <button role="tab" aria-selected="false" data-tab="diag">Diagnostics</button>
+  <button role="tab" aria-selected="false" data-tab="settings">Settings</button>
+</nav>
+
+<main>
+<section id="tab-measure" class="pane">
+
+  <div class="readout blank" id="readout">
+    <div class="readout-top">
+      <span class="shotno" id="lastIdx">No shots yet</span>
+      <span class="flagpill" id="lastSuspect" hidden>suspect</span>
+      <div class="gatemap" id="gateMap" data-dir="ab">
+        <b class="gm-g" id="gmA">A</b>
+        <span class="gm-rail"><i class="gm-dart"></i></span>
+        <b class="gm-g" id="gmB">B</b>
+      </div>
+    </div>
+    <div class="value">
+      <span class="num" id="lastPrimary">—</span>
+      <span class="unit" id="lastPrimaryUnit">fps</span>
+    </div>
+    <div class="metrics">
+      <div><span class="m-v" id="lastSecondary">—</span><span class="m-u" id="lastSecondaryUnit">m/s</span></div>
+      <div><span class="m-v" id="lastJoule">—</span><span class="m-u">J</span></div>
+      <div><span class="m-v" id="lastDt">—</span><span class="m-u">Δt µs</span></div>
+    </div>
+  </div>
+
+  <div class="block" id="statsBlock">
+    <div class="block-head"><h2>This session</h2></div>
+    <div class="stats" id="statsGrid"></div>
+  </div>
+
+  <div class="block" id="chartBlock">
+    <div class="block-head"><h2>Speed per shot</h2></div>
+    <canvas id="chart" width="900" height="300"></canvas>
+  </div>
+
+  <div class="block">
+    <div class="block-head"><h2>Gates</h2><div class="sp"></div><span class="beam" id="beamHint"></span></div>
+    <div class="gates" id="gatesBox"></div>
+  </div>
+
+  <div class="actions">
+    <select id="unitSel" aria-label="primary unit">
+      <option value="fps">fps</option><option value="mps">m/s</option>
+    </select>
+    <div class="sp"></div>
+    <button class="quiet" id="btnCsv">Export CSV</button>
+    <button class="quiet" id="btnClear">Clear session</button>
+  </div>
+  <p class="err" id="ctrlErr"></p>
+</section>
+
+<section id="tab-history" class="pane" hidden>
+  <div class="block">
+    <div class="block-head">
+      <h2>All shots</h2><span class="count" id="histCount"></span>
+      <div class="sp"></div>
+      <button class="quiet" id="btnCsv2">Export CSV</button>
+      <button class="quiet" id="btnClear2">Clear session</button>
+    </div>
+    <div class="tablewrap">
+      <table id="histTable">
+        <thead><tr>
+          <th>#</th><th>time</th><th>dir</th><th>fps</th><th>m/s</th><th>J</th>
+          <th>Δt µs</th><th>shadow 1</th><th>shadow 2</th><th></th>
+        </tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section id="tab-diag" class="pane" hidden>
+  <div class="block">
+    <div class="block-head"><h2>Signal strength</h2></div>
+    <div class="gates" id="diagGates"></div>
+    <div class="actions">
+      <button class="ghost" id="btnSelftest">Check now</button>
+      <div class="sp"></div>
+      <button class="risk" id="btnReboot">Reboot device</button>
+    </div>
+    <details>
+      <summary>How to read these</summary>
+      <dl class="body">
+        <dt>signal = dark − lit</dt>
+        <dd>Higher is better. Below 1000 mV means a tilted LED, a dirty window, or a dead LED.</dd>
+        <dt>lit 300–1500 mV</dt>
+        <dd>Below 300 the LED is so bright the receiver saturates, run <code>ircal</code> to dim it.
+            Above 1500 little light reaches the receiver, check the beam alignment and windows.</dd>
+        <dt>object (not BB)</dt>
+        <dd>The shadow length did not fit the speed, so a finger or some debris rather than a missed shot.
+            Turn this check off with <code>bbcheck off</code></dd>
+      </dl>
+    </details>
+  </div>
+
+  <div class="block">
+    <div class="block-head"><h2>Rejected</h2></div>
+    <div class="rejects" id="rejList"></div>
+  </div>
+
+  <div class="block">
+    <div class="block-head"><h2>System</h2></div>
+    <div class="stats" id="sysGrid"></div>
+  </div>
+
+  <div class="block">
+    <div class="block-head"><h2>Console</h2><div class="sp"></div>
+      <button class="link" id="btnClearLog">Clear</button></div>
+    <pre id="log"></pre>
+    <form class="cmd" id="cmdForm">
+      <span class="caret">&gt;</span>
+      <input id="cmdInput" autocomplete="off" autocapitalize="off" autocorrect="off"
+             spellcheck="false" placeholder="command, e.g. status or help">
+      <button class="quiet" type="submit">Send</button>
+    </form>
+  </div>
+</section>
+
+<section id="tab-settings" class="pane" hidden>
+
+  <div class="block">
+    <div class="block-head"><h2>Projectile</h2></div>
+    <div class="panel">
+      <div class="fields">
+        <label class="f">BB weight <span class="lim">g</span>
+          <select id="bbSel"></select>
+        </label>
+        <label class="f" id="bbCustomWrap" hidden>Custom <span class="lim">g</span>
+          <input id="bbCustom" type="number" step="0.001" min="0.1" max="1">
+        </label>
+      </div>
+    </div>
+  </div>
+
+  <div class="block">
+    <div class="block-head"><h2>Measurement</h2></div>
+    <div class="panel">
+      <div class="fields">
+        <label class="f">Gate spacing <span class="lim">mm 20–150</span>
+          <input id="setDist" type="number" step="0.01" min="20" max="150">
+        </label>
+        <label class="f">Gate compensation <span class="lim">µs, + = A→B</span>
+          <input id="setOffset" type="number" step="0.01" min="-50" max="50">
+        </label>
+        <label class="f">Lowest accepted speed <span class="lim">m/s 0.1–50</span>
+          <input id="setVmin" type="number" step="0.1" min="0.1" max="50">
+        </label>
+        <label class="f">Signal level that means blocked
+          <select id="setLevel">
+            <option value="auto">auto</option><option value="HIGH">HIGH</option><option value="LOW">LOW</option>
+          </select>
+        </label>
+        <label class="f">Check shadow length against speed
+          <select id="setBbCheck">
+            <option value="1">on</option><option value="0">off</option>
+          </select>
+        </label>
+      </div>
+      <div class="actions">
+        <button class="solid" id="btnSaveMeas">Save</button>
+        <span class="err" id="measErr"></span>
+      </div>
+      <p class="note" id="vminHint"></p>
+      <p class="note">Measure with calipers, from the centre of one window to the centre of the other.</p>
+    </div>
+  </div>
+
+  <div class="block">
+    <div class="block-head"><h2>Calibration</h2></div>
+    <div class="panel">
+      <div class="stats" id="calGrid"></div>
+      <div class="actions">
+        <button class="solid" id="btnIrcal">Sweep IR LED power</button>
+      </div>
+      <p class="note">Sweep again after moving an LED, changing a receiver, or shifting the beam.
+        The device stops measuring for about a second while it runs.</p>
+    </div>
+  </div>
+
+  <div class="block">
+    <div class="block-head"><h2>Network</h2></div>
+    <div class="panel">
+      <div class="fields">
+        <label class="f">Transport
+          <select id="transportSel">
+            <option value="auto">automatic</option>
+            <option value="ws">Wi-Fi</option>
+            <option value="serial">USB</option>
+          </select>
+        </label>
+        <label class="f">Wi-Fi mode
+          <select id="setWifiMode">
+            <option value="auto">auto — join the saved network</option>
+            <option value="ap_only">ap_only — always run the AP</option>
+            <option value="off">off — USB only</option>
+          </select>
+        </label>
+        <label class="f">Device name <span class="lim">mDNS</span>
+          <input id="setHost" maxlength="24" placeholder="chrono">
+        </label>
+        <label class="f">SSID
+          <input id="setSsid" maxlength="32">
+        </label>
+        <label class="f">Wi-Fi password
+          <input id="setWpass" type="password" maxlength="63">
+        </label>
+      </div>
+      <div class="actions">
+        <button class="solid" id="btnWifiSave">Save and connect</button>
+        <button class="quiet" id="btnWifiScan">Scan</button>
+        <div class="sp"></div>
+        <button class="risk" id="btnWifiForget">Forget Wi-Fi</button>
+      </div>
+      <span class="err" id="wifiErr"></span>
+      <div class="netlist" id="netList"></div>
+    </div>
+  </div>
+
+  <div class="block">
+    <div class="block-head"><h2>Device AP</h2></div>
+    <div class="panel">
+      <div class="reveal">
+        <div>SSID<b class="mask" id="apSsid">—</b></div>
+        <div>Current password<b class="mask" id="apPass">••••••••••</b></div>
+        <div class="sp"></div>
+        <button class="quiet" id="btnShowAp">Show password and QR</button>
+      </div>
+      <div class="fields">
+        <label class="f">Current password
+          <input id="apAuth" type="password" maxlength="63" placeholder="confirm it is you">
+        </label>
+        <label class="f">New password <span class="lim">8–63 chars</span>
+          <input id="apNew" type="password" maxlength="63">
+        </label>
+      </div>
+      <div class="actions">
+        <button class="solid" id="btnApSave">Change password</button>
+        <span class="err" id="apErr"></span>
+      </div>
+      <div id="qrWrap" hidden>
+        <div id="qrbox"><canvas id="qr"></canvas></div>
+        <p class="note mask" id="qrText"></p>
+      </div>
+      <p class="note">Leave the new password empty to go back to the factory password on the sticker.</p>
+    </div>
+  </div>
+
+  <div class="block" id="flashCard">
+    <div class="block-head"><h2>Firmware</h2></div>
+    <div class="panel">
+      <div class="actions">
+        <a class="btn" href="flash.html">Open the flash page</a>
+        <span class="note">Over USB, in Chrome or Edge on a computer</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="block">
+    <div class="block-head"><h2>Device</h2></div>
+    <div class="panel">
+      <dl class="kv" id="aboutGrid"></dl>
+      <p class="note" id="serialHint"></p>
+      <div class="actions">
+        <div class="sp"></div>
+        <button class="risk" id="btnFactory">Erase everything and reboot</button>
+      </div>
+      <span class="err" id="frErr"></span>
+    </div>
+  </div>
+</section>
+</main>
+
+<div id="toast" role="status" aria-live="polite"></div>
+<script>
+'use strict';
+const APP_VERSION = '1.4.0';
+const APP_PROTO   = 1;
+const MPS_TO_FPS  = 3.28084;
+const MAX_KEEP    = 400;
+
+const BB_PRESETS = [0.12,0.20,0.23,0.25,0.28,0.30,0.32,0.36,0.40,0.43,0.45,0.48];
+
+const $  = (id) => document.getElementById(id);
+const el = (tag, cls, txt) => { const e = document.createElement(tag);
+  if (cls) e.className = cls; if (txt !== undefined) e.textContent = txt; return e; };
+const fmt = (v, d) => (v === null || v === undefined || isNaN(v)) ? '—' : Number(v).toFixed(d);
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+
+const S = {
+  cfg: null,
+  status: null,
+  shots: [],
+  unit: 'fps',
+  apInfo: null,
+  cliHist: [],
+  cliPos: -1,
+  cliAwait: null,
+  cliAwaitMsg: '',
+};
+
+function logLine(s) {
+  const pre = $('log');
+  pre.textContent += s + '\n';
+  const lines = pre.textContent.split('\n');
+  if (lines.length > 300) pre.textContent = lines.slice(-300).join('\n');
+  pre.scrollTop = pre.scrollHeight;
+}
+
+const Transport = {
+  kind: 'none',
+  state: 'disconnected',
+  _ws: null,
+  _port: null,
+  _writer: null,
+  _reader: null,
+  _retry: null,
+  _closing: false,
+  _lastMsg: 0,
+  _wd: null,
+  _fails: 0,
+
+  setState(state, text) {
+    this.state = state;
+    const dot = $('connDot');
+    dot.className = 'tally' + (state === 'connected' ? ' on' : state === 'connecting' ? ' wait' : '');
+    $('connText').textContent = text;
+    $('btnConnect').textContent = state === 'connected' ? 'Disconnect' : 'Connect';
+  },
+
+  send(obj) {
+    const line = JSON.stringify(obj);
+    if (this.kind === 'ws' && this._ws && this._ws.readyState === 1) { this._ws.send(line); return true; }
+    if (this.kind === 'serial' && this._writer) {
+      this._writer.write(new TextEncoder().encode(line + '\n')).catch(e => logLine('send failed: ' + e.message));
+      return true;
+    }
+    return false;
+  },
+
+  async disconnect() {
+    this._closing = true;
+    clearTimeout(this._retry);
+    if (this._ws) { try { this._ws.close(); } catch (e) {} this._ws = null; }
+    if (this._reader) { try { await this._reader.cancel(); } catch (e) {} this._reader = null; }
+    if (this._writer) { try { this._writer.releaseLock(); } catch (e) {} this._writer = null; }
+    if (this._port)   { try { await this._port.close(); } catch (e) {} this._port = null; }
+    this.kind = 'none';
+    this.setState('disconnected', 'Not connected');
+    this._closing = false;
+  },
+
+  connectWs() {
+    this.kind = 'ws';
+    this.setState('connecting', 'Opening WebSocket…');
+    const proto = location.protocol === 'https:' ? 'wss://' : 'ws://';
+    const host = location.host || '192.168.4.1';
+    let buf = '';
+    clearInterval(this._wd);
+    const ws = new WebSocket(proto + host + '/ws');
+    this._ws = ws;
+    this._lastMsg = Date.now();
+    const openTimer = setTimeout(() => {
+      if (ws.readyState === 0) { try { ws.close(); } catch (e) {} }
+    }, 4000);
+    ws.onopen = () => {
+      clearTimeout(openTimer);
+      this._fails = 0;
+      this._lastMsg = Date.now();
+      this.setState('connected', 'Connected over Wi-Fi');
+      this.send({ cmd: 'hello' });
+    };
+    ws.onmessage = (ev) => {
+      this._lastMsg = Date.now();
+      buf += ev.data;
+      let i;
+      while ((i = buf.indexOf('\n')) >= 0) { handleLine(buf.slice(0, i)); buf = buf.slice(i + 1); }
+      if (buf.length && buf.trim().endsWith('}')) { handleLine(buf); buf = ''; }
+    };
+    ws.onclose = () => {
+      clearTimeout(openTimer);
+      clearInterval(this._wd);
+      if (this._closing || this.kind !== 'ws') return;
+      const d = Math.min(400 * Math.pow(2, this._fails++), 2000);
+      this.setState('disconnected', 'Dropped — retrying in ' + (d / 1000).toFixed(1) + ' s');
+      this._retry = setTimeout(() => this.connectWs(), d);
+    };
+    ws.onerror = () => {};
+    this._wd = setInterval(() => this.checkAlive(), 700);
+  },
+
+  checkAlive() {
+    if (this.kind !== 'ws' || !this._ws || this._ws.readyState !== 1) return;
+    const age = Date.now() - this._lastMsg;
+    if (age > 3500) {
+      $('connText').textContent = 'Link dead — reconnecting';
+      try { this._ws.close(); } catch (e) {}
+      return;
+    }
+    if (age > 1800) {
+      $('connText').textContent = 'Signal stalled ' + (age / 1000).toFixed(1) + ' s';
+    } else if (this.state === 'connected') {
+      $('connText').textContent = 'Connected over Wi-Fi';
+    }
+  },
+
+  serialSupported() { return ('serial' in navigator) && window.isSecureContext; },
+
+  async connectSerial(askUser) {
+    if (!('serial' in navigator)) { showSerialHelp(); return; }
+    this.kind = 'serial';
+    this.setState('connecting', 'Opening the USB port…');
+    try {
+      let port = null;
+      const granted = await navigator.serial.getPorts();
+      if (askUser) port = await navigator.serial.requestPort();
+      else if (granted.length) port = granted[0];
+      else port = await navigator.serial.requestPort();
+      await port.open({ baudRate: 115200, bufferSize: 8192 });
+      this._port = port;
+      this._writer = port.writable.getWriter();
+      this.setState('connected', 'Connected over USB');
+      this.send({ cmd: 'hello' });
+      this._readLoop(port);
+    } catch (e) {
+      this.setState('disconnected', 'Could not open the port');
+      const msg = (e && e.message) ? e.message : String(e);
+      logLine('could not open the port: ' + msg);
+      if (/locked|in use|Failed to open/i.test(msg))
+        logLine('another program may be holding the port (Arduino Serial Monitor, pio device monitor) — close it first');
+    }
+  },
+
+  async _readLoop(port) {
+    const dec = new TextDecoder();
+    let buf = '';
+    try {
+      const reader = port.readable.getReader();
+      this._reader = reader;
+      for (;;) {
+        const { value, done } = await reader.read();
+        if (done) break;
+        buf += dec.decode(value, { stream: true });
+        let i;
+        while ((i = buf.indexOf('\n')) >= 0) { handleLine(buf.slice(0, i)); buf = buf.slice(i + 1); }
+        if (buf.length > 16384) buf = '';
+      }
+      reader.releaseLock();
+    } catch (e) {
+      if (!this._closing) logLine('port read failed: ' + (e.message || e));
+    }
+    this._reader = null;
+    if (!this._closing && this.kind === 'serial') {
+      this.setState('disconnected', 'Cable unplugged — it reconnects on its own');
+      try { this._writer && this._writer.releaseLock(); } catch (e) {}
+      this._writer = null;
+      try { await port.close(); } catch (e) {}
+      this._port = null;
+    }
+  },
+};
+
+function showSerialHelp() {
+  Transport.setState('disconnected', 'This browser cannot use USB');
+  const secure = window.isSecureContext;
+  const hasApi = ('serial' in navigator);
+  let msg = 'Web Serial unavailable: ';
+  if (!hasApi) msg += 'this browser does not support it (use Chrome or Edge on a computer)';
+  if (hasApi && !secure) msg += 'this page is not a secure context — open it from a local file (file://) or over https://, not http://';
+  logLine(msg);
+  $('serialHint').textContent = msg;
+  flash('This browser cannot use USB');
+}
+
+async function deviceServed() {
+  if (!location.protocol.startsWith('http')) return false;
+  try {
+    const ctl = new AbortController();
+    const t = setTimeout(() => ctl.abort(), 1500);
+    const r = await fetch('api/info', { cache: 'no-store', signal: ctl.signal });
+    clearTimeout(t);
+    if (!r.ok) return false;
+    const j = await r.json();
+    return j && j.device === 'chrono';
+  } catch (e) { return false; }
+}
+
+async function autoConnect() {
+  const sel = $('transportSel').value;
+  if (sel === 'ws')     { Transport.connectWs(); return; }
+  if (sel === 'serial') { Transport.connectSerial(false); return; }
+  if (await deviceServed()) { Transport.connectWs(); return; }
+  if ('serial' in navigator) {
+    const granted = await navigator.serial.getPorts();
+    if (granted.length) { Transport.connectSerial(false); return; }
+    Transport.kind = 'serial';
+    Transport.setState('disconnected', 'Press connect to pick a USB port');
+    return;
+  }
+  Transport.setState('disconnected', 'No transport available');
+}
+
+function handleLine(line) {
+  line = line.replace(/\r/g, '').trim();
+  if (!line) return;
+  if (line[0] !== '{') { logLine(line); return; }
+  let m;
+  try { m = JSON.parse(line); } catch (e) { logLine(line); return; }
+  switch (m.type) {
+    case 'config':  onConfig(m); break;
+    case 'history': S.shots = (m.shots || []).slice(-MAX_KEEP); renderAll(); break;
+    case 'shot':    onShot(m); break;
+    case 'status':  onStatus(m); break;
+    case 'apinfo':  onApInfo(m); break;
+    case 'scan':    onScan(m); break;
+    case 'ok':      onOk(m.cmd); break;
+    case 'err':     onErr(m); break;
+    case 'event':   onEvent(m); break;
+    case 'hb':      break;
+    default:        logLine(line);
+  }
+}
+
+const OK_WORD = { set: 'Saved', clear: 'Cleared', wifi_set: 'Connecting to Wi-Fi',
+  wifi_forget: 'Wi-Fi forgotten', wifi_scan: 'Scanning', ap_pass: 'Password changed',
+  selftest: 'Checked', reboot: 'Rebooting', factory_reset: 'Erasing and rebooting' };
+
+function onOk(cmd) {
+  if (S.cliAwait && cmd === S.cliAwait) { flash(S.cliAwaitMsg); S.cliAwait = null; return; }
+  if (OK_WORD[cmd]) flash(OK_WORD[cmd]);
+}
+
+function onErr(m) {
+  logLine('error (' + (m.cmd || '') + '): ' + m.msg);
+  const map = { set: 'measErr', wifi_set: 'wifiErr', wifi_forget: 'wifiErr',
+                ap_pass: 'apErr', ap_info: 'apErr', factory_reset: 'frErr' };
+  const box = $(map[m.cmd] || 'ctrlErr');
+  if (box) { box.textContent = m.msg; setTimeout(() => { box.textContent = ''; }, 6000); }
+}
+
+function onEvent(m) {
+  logLine('[' + m.name + '] ' + m.msg);
+  if (m.name === 'reject') {
+    flash('shot rejected: ' + m.msg);
+    S.rejects = S.rejects || [];
+    const t = new Date();
+    const hh = String(t.getHours()).padStart(2, '0');
+    const mm = String(t.getMinutes()).padStart(2, '0');
+    const ss = String(t.getSeconds()).padStart(2, '0');
+    S.rejects.unshift(hh + ':' + mm + ':' + ss + '  ' + m.msg);
+    if (S.rejects.length > 8) S.rejects.length = 8;
+    renderRejects();
+  }
+}
+
+let toastT = null;
+function flash(msg) {
+  const t = $('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(toastT);
+  toastT = setTimeout(() => t.classList.remove('show'), 2600);
+}
+
+function onConfig(c) {
+  S.cfg = c;
+  S.unit = c.unit_primary === 'mps' ? 'mps' : 'fps';
+  $('unitSel').value = S.unit;
+  $('setDist').value = Number(c.gate_distance_mm).toFixed(2);
+  $('setOffset').value = Number(c.gate_offset_us).toFixed(2);
+  $('setLevel').value = c.blocked_level;
+  $('setHost').value = c.hostname;
+  if (document.activeElement !== $('setVmin'))
+    $('setVmin').value = Number(c.speed_min_mps != null ? c.speed_min_mps : 5).toFixed(2);
+  $('setBbCheck').value = c.bb_check === false ? '0' : '1';
+  $('vminHint').textContent = c.second_gate_timeout_ms != null
+    ? ('second-gate wait ' + Number(c.second_gate_timeout_ms).toFixed(0) + ' ms')
+    : '';
+  $('setWifiMode').value = c.wifi_mode;
+  if (document.activeElement !== $('setSsid')) $('setSsid').value = c.sta_ssid || '';
+  $('apSsid').textContent = c.ap_ssid || '—';
+  $('apPass').textContent = '••••••••••';
+  buildBbSelect(c.bb_weight_g);
+  renderCal();
+  renderAbout();
+  renderAll();
+  const bad = Number(c.proto_version) !== APP_PROTO;
+  $('protoWarn').hidden = !bad;
+  if (bad) $('protoDetail').textContent =
+    '(page proto ' + APP_PROTO + ' / firmware proto ' + c.proto_version +
+    ' — update whichever side is older before relying on it)';
+}
+
+function onShot(s) {
+  S.shots.push(s);
+  if (S.shots.length > MAX_KEEP) S.shots.shift();
+  renderLast(s);
+  addHistRow(s, true);
+  drawChart();
+  $('histCount').textContent = S.shots.length + ' shots';
+}
+
+function onStatus(st) {
+  S.status = st;
+  renderStats();
+  renderGates();
+  renderSys();
+  const chip = $('netChip');
+  if (st.mode === 'Off') { chip.hidden = Transport.kind !== 'ws'; chip.textContent = 'Wi-Fi off'; return; }
+  chip.hidden = false;
+  let t = st.ip ? st.ip : st.mode;
+  if (st.mode === 'Station' && st.rssi) t += ' ' + st.rssi + ' dBm';
+  if (st.mode === 'AP') t += ' ' + st.clients + ' client';
+  chip.textContent = t;
+}
+
+const primaryOf   = (s) => S.unit === 'mps' ? s.mps : s.fps;
+const secondaryOf = (s) => S.unit === 'mps' ? s.fps : s.mps;
+const unitName    = (u) => u === 'mps' ? 'm/s' : 'fps';
+const primDigits  = () => S.unit === 'mps' ? 2 : 1;
+
+function renderLast(s) {
+  $('readout').classList.remove('blank');
+  $('lastIdx').textContent = 'shot ' + s.idx;
+  $('lastPrimary').textContent = fmt(primaryOf(s), primDigits());
+  $('lastPrimaryUnit').textContent = unitName(S.unit);
+  $('lastSecondary').textContent = fmt(secondaryOf(s), S.unit === 'mps' ? 1 : 2);
+  $('lastSecondaryUnit').textContent = unitName(S.unit === 'mps' ? 'fps' : 'mps');
+  $('lastJoule').textContent = fmt(s.j, 3);
+  $('lastDt').textContent = fmt(s.dt_us, 2);
+  $('lastSuspect').hidden = !s.suspect;
+  const map = $('gateMap');
+  map.dataset.dir = s.dir === 'B>A' ? 'ba' : 'ab';
+  map.classList.remove('fire');
+  void map.offsetWidth;
+  map.classList.add('fire');
+}
+
+function statCell(k, v, unit) {
+  const c = el('div', 'stat');
+  c.appendChild(el('div', 'k', k));
+  const val = el('div', 'v', v);
+  if (unit) val.appendChild(el('span', 'u', unit));
+  c.appendChild(val);
+  return c;
+}
+
+function renderStats() {
+  const st = S.status && S.status.stats ? S.status.stats : null;
+  const conv = (v) => S.unit === 'mps' ? v : v * MPS_TO_FPS;
+  const d = primDigits(), u = unitName(S.unit);
+  const items = [
+    ['shots',    st ? String(st.n) : '0', ''],
+    ['average',  fmt(st ? conv(st.avg) : null, d), u],
+    ['lowest',   fmt(st ? conv(st.min) : null, d), u],
+    ['highest',  fmt(st ? conv(st.max) : null, d), u],
+    ['ES',       fmt(st ? conv(st.es) : null, d), u],
+    ['SD',       fmt(st ? conv(st.sd) : null, d), u],
+    ['energy',   fmt(st ? st.avg_j : null, 3), 'J'],
+    ['BB',       fmt(S.cfg ? S.cfg.bb_weight_g : null, 3), 'g'],
+    ['rate',     fmt(S.status ? S.status.rof : null, 1), 'shots/s'],
+  ];
+  const box = $('statsGrid');
+  box.textContent = '';
+  for (const [k, v, unit] of items) box.appendChild(statCell(k, v, unit));
+}
+
+function gateCard(name, g, blocked, detail) {
+  const c = el('div', 'gate');
+  c.appendChild(el('b', 'g-id', name));
+  const mid = el('div', 'g-main');
+  const bar = el('div', 'g-bar');
+  const i = el('i');
+  i.style.width = (g ? clamp(g.signal_mV / 2000 * 100, 2, 100) : 0) + '%';
+  if (!g) i.className = '';
+  else if (g.no_signal) i.className = 'bad';
+  else if (g.weak || g.ambient || g.adjust_rl) i.className = 'warn';
+  else i.className = 'live';
+  bar.appendChild(i);
+  mid.appendChild(bar);
+  const sub = el('div', 'g-sub');
+  if (g) {
+    sub.appendChild(el('b', '', g.signal_mV + ' mV'));
+    if (detail) {
+      sub.appendChild(el('span', '', 'lit ' + g.lit_mV));
+      sub.appendChild(el('span', '', 'dark ' + g.dark_mV));
+    }
+  } else sub.appendChild(el('span', '', 'no reading yet'));
+  mid.appendChild(sub);
+  c.appendChild(mid);
+  let txt = '', bad = false;
+  if (!g) txt = '';
+  else if (blocked) txt = 'blocked';
+  else if (g.no_signal) { txt = 'no signal'; bad = true; }
+  else if (g.ambient) txt = 'ambient light';
+  else if (g.weak) txt = 'weak signal';
+  else if (g.adjust_rl) txt = (g.lit_mV != null && g.lit_mV < 300) ? 'LED too bright' : 'too little light';
+  c.appendChild(el('span', 'g-state' + (bad ? ' bad' : ''), txt));
+  return c;
+}
+
+function renderGates() {
+  const st = S.status;
+  const gs = st && st.gates ? st.gates : [null, null];
+  const bA = !!(gs[0] && gs[0].blocked), bB = !!(gs[1] && gs[1].blocked);
+  for (const [id, b] of [['gmA', bA], ['gmB', bB]])
+    $(id).classList.toggle('blocked', b);
+  for (const boxId of ['gatesBox', 'diagGates']) {
+    const box = $(boxId);
+    const detail = boxId === 'diagGates';
+    box.textContent = '';
+    box.appendChild(gateCard('A', gs[0], bA, detail));
+    box.appendChild(gateCard('B', gs[1], bB, detail));
+  }
+  $('beamHint').textContent = st && st.beam_blocked ? 'something is stuck in the tube' : '';
+}
+
+function renderRejects() {
+  const box = $('rejList');
+  if (!box) return;
+  const r = S.rejects || [];
+  box.textContent = '';
+  if (!r.length) { box.appendChild(el('span', 'empty', 'none yet')); return; }
+  for (const line of r) box.appendChild(el('div', '', line));
+}
+
+function renderSys() {
+  const st = S.status;
+  const box = $('sysGrid');
+  box.textContent = '';
+  const up = st ? Math.floor(st.uptime_ms / 1000) : 0;
+  const upTxt = up >= 3600
+    ? Math.floor(up / 3600) + ' h ' + Math.floor((up % 3600) / 60) + ' m'
+    : up + ' s';
+  const items = [
+    ['uptime',   upTxt, ''],
+    ['rejected', st ? String(st.rejected) : '—', ''],
+    ['gate errors', st ? String(st.gate_errors) : '—', ''],
+    ['heap', st ? (st.heap / 1024).toFixed(0) : '—', 'kB'],
+    ['mode',     st ? st.mode : '—', ''],
+    ['IP', st && st.ip ? st.ip : '—', ''],
+    ['RSSI', st && st.rssi ? String(st.rssi) : '—', 'dBm'],
+    ['AP clients', st ? String(st.clients) : '—', ''],
+  ];
+  for (const [k, v, u] of items) box.appendChild(statCell(k, v, u));
+}
+
+function renderCal() {
+  const c = S.cfg;
+  const box = $('calGrid');
+  box.textContent = '';
+  box.appendChild(statCell('LED A', c ? String(c.ir_power_a) : '—', '%'));
+  box.appendChild(statCell('LED B', c ? String(c.ir_power_b) : '—', '%'));
+  box.appendChild(statCell('state', c ? (c.ir_cal_done ? 'swept' : 'never swept') : '—', ''));
+}
+
+function renderAbout() {
+  const c = S.cfg;
+  const box = $('aboutGrid');
+  box.textContent = '';
+  const items = [
+    ['firmware', c ? c.fw : '—'],
+    ['page', APP_VERSION],
+    ['protocol', c ? (APP_PROTO + ' / ' + c.proto_version) : String(APP_PROTO)],
+    ['MAC', c ? c.mac : '—'],
+    ['AP SSID', c ? c.ap_ssid : '—'],
+    ['direction', c ? (c.fixed_direction ? 'A→B only' : 'both ways') : '—'],
+    ['stored history', c ? c.history_size + ' shots' : '—'],
+    ['connected via', Transport.kind === 'ws' ? 'Wi-Fi' : Transport.kind === 'serial' ? 'USB' : '—'],
+  ];
+  for (const [k, v] of items) {
+    box.appendChild(el('dt', '', k));
+    box.appendChild(el('dd', '', String(v)));
+  }
+}
+
+function rowFor(s) {
+  const tr = el('tr', s.suspect ? 'flag' : '');
+  const t = new Date(s.t_ms || 0);
+  const hhmmss = s.t_ms
+    ? String(Math.floor(s.t_ms / 3600000)).padStart(2, '0') + ':' +
+      String(Math.floor(s.t_ms / 60000) % 60).padStart(2, '0') + ':' +
+      String(Math.floor(s.t_ms / 1000) % 60).padStart(2, '0')
+    : '—';
+  const cells = [s.idx, hhmmss, s.dir === 'B>A' ? '←' : '→',
+                 fmt(s.fps, 1), fmt(s.mps, 2), fmt(s.j, 3),
+                 fmt(s.dt_us, 2), fmt(s.shadow1_us, 1), fmt(s.shadow2_us, 1),
+                 s.suspect ? 'suspect' : ''];
+  for (const v of cells) tr.appendChild(el('td', '', String(v)));
+  return tr;
+}
+
+function addHistRow(s, prepend) {
+  const tb = $('histTable').tBodies[0];
+  const tr = rowFor(s);
+  if (prepend && tb.firstChild) tb.insertBefore(tr, tb.firstChild);
+  else tb.appendChild(tr);
+  while (tb.rows.length > MAX_KEEP) tb.deleteRow(tb.rows.length - 1);
+}
+
+function renderTable() {
+  const tb = $('histTable').tBodies[0];
+  tb.textContent = '';
+  for (let i = S.shots.length - 1; i >= 0; i--) tb.appendChild(rowFor(S.shots[i]));
+  $('histCount').textContent = S.shots.length + ' shots';
+}
+
+function clearLast() {
+  $('readout').classList.add('blank');
+  $('lastIdx').textContent = 'No shots yet';
+  for (const id of ['lastPrimary', 'lastSecondary', 'lastJoule', 'lastDt'])
+    $(id).textContent = '—';
+  $('lastSuspect').hidden = true;
+}
+
+function renderAll() {
+  if (S.shots.length) renderLast(S.shots[S.shots.length - 1]);
+  else clearLast();
+  renderStats();
+  renderTable();
+  drawChart();
+}
+
+function drawChart() {
+  const cv = $('chart');
+  const dpr = window.devicePixelRatio || 1;
+  const cssW = cv.clientWidth || 900;
+  const cssH = Math.max(180, Math.min(320, cssW * 0.33));
+  if (cv.width !== Math.round(cssW * dpr) || cv.height !== Math.round(cssH * dpr)) {
+    cv.width = Math.round(cssW * dpr);
+    cv.height = Math.round(cssH * dpr);
+    cv.style.height = cssH + 'px';
+  }
+  const g = cv.getContext('2d');
+  const W = cv.width, H = cv.height;
+  const css = getComputedStyle(document.documentElement);
+  const cLine = css.getPropertyValue('--line').trim() || '#2a3242';
+  const cDim  = css.getPropertyValue('--dim').trim()  || '#8b96a5';
+  const cAcc  = css.getPropertyValue('--accent').trim() || '#34d399';
+  const cWarn = css.getPropertyValue('--warn').trim() || '#ffc53d';
+  const cLine2 = css.getPropertyValue('--line2').trim() || '#2f353b';
+  const cFill = 'rgba(255,106,31,.07)';
+  g.clearRect(0, 0, W, H);
+  g.save();
+  g.scale(dpr, dpr);
+  const w = W / dpr, h = H / dpr;
+  const padL = 40, padR = 12, padT = 12, padB = 12;
+  const data = S.shots.map(primaryOf);
+  g.font = '11px ui-monospace, monospace';
+  g.textBaseline = 'middle';
+  if (!data.length) {
+    g.fillStyle = cDim;
+    g.textAlign = 'center';
+    g.fillText('take a shot to start', w / 2, h / 2);
+    g.restore();
+    return;
+  }
+  let lo = Math.min.apply(null, data), hi = Math.max.apply(null, data);
+  if (hi - lo < 1e-6) { lo -= 1; hi += 1; }
+  const span = hi - lo;
+  lo -= span * 0.12; hi += span * 0.12;
+  const avg = data.reduce((a, b) => a + b, 0) / data.length;
+  const X = (i) => padL + (data.length === 1 ? (w - padL - padR) / 2
+             : i * (w - padL - padR) / (data.length - 1));
+  const Y = (v) => padT + (hi - v) * (h - padT - padB) / (hi - lo);
+
+  g.strokeStyle = cLine; g.lineWidth = 1; g.fillStyle = cDim; g.textAlign = 'right';
+  for (let k = 0; k <= 4; k++) {
+    const v = lo + (hi - lo) * k / 4;
+    const y = Math.round(Y(v)) + 0.5;
+    g.beginPath(); g.moveTo(padL, y); g.lineTo(w - padR, y); g.stroke();
+    g.fillText(v.toFixed(primDigits() === 1 ? 0 : 1), padL - 6, y);
+  }
+  g.save();
+  g.setLineDash([3, 5]); g.strokeStyle = cLine2;
+  const ay = Math.round(Y(avg)) + 0.5;
+  g.beginPath(); g.moveTo(padL, ay); g.lineTo(w - padR, ay); g.stroke();
+  g.restore();
+  g.beginPath();
+  data.forEach((v, i) => { const x = X(i), y = Y(v); i ? g.lineTo(x, y) : g.moveTo(x, y); });
+  g.lineTo(X(data.length - 1), h - padB);
+  g.lineTo(X(0), h - padB);
+  g.closePath();
+  g.fillStyle = cFill;
+  g.fill();
+  g.strokeStyle = cAcc; g.lineWidth = 2; g.lineJoin = 'round'; g.beginPath();
+  data.forEach((v, i) => { const x = X(i), y = Y(v); i ? g.lineTo(x, y) : g.moveTo(x, y); });
+  g.stroke();
+  if (data.length <= 80) {
+    data.forEach((v, i) => {
+      g.fillStyle = S.shots[i].suspect ? cWarn : cAcc;
+      g.beginPath(); g.arc(X(i), Y(v), 2.5, 0, Math.PI * 2); g.fill();
+    });
+  }
+  g.restore();
+}
+window.addEventListener('resize', () => drawChart());
+
+function exportCsv() {
+  if (!S.shots.length) { flash('nothing to export yet'); return; }
+  const head = 'idx,dir,dt_us,mps,fps,joule,shadow1_us,shadow2_us,suspect,t_ms';
+  const lines = S.shots.map(s => [s.idx, s.dir, s.dt_us, s.mps, s.fps, s.j,
+                                  s.shadow1_us, s.shadow2_us, s.suspect ? 1 : 0, s.t_ms].join(','));
+  const meta = '# chrono ' + (S.cfg ? S.cfg.fw : '') +
+               ' gate_distance_mm=' + (S.cfg ? S.cfg.gate_distance_mm : '') +
+               ' bb_weight_g=' + (S.cfg ? S.cfg.bb_weight_g : '') +
+               ' exported=' + new Date().toISOString();
+  const blob = new Blob([meta + '\n' + head + '\n' + lines.join('\n') + '\n'],
+                        { type: 'text/csv;charset=utf-8' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'chrono-' + new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19) + '.csv';
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+}
+
+function qrEncode(text) {
+  const VER = [null,
+    { t: 26, d: 19, b: 1 }, { t: 44, d: 34, b: 1 }, { t: 70, d: 55, b: 1 },
+    { t: 100, d: 80, b: 1 }, { t: 134, d: 108, b: 1 }, { t: 172, d: 136, b: 2 }];
+  const gexp = new Uint8Array(512), glog = new Uint8Array(256);
+  let v = 1;
+  for (let i = 0; i < 255; i++) { gexp[i] = v; glog[v] = i; v <<= 1; if (v & 0x100) v ^= 0x11D; }
+  for (let i = 255; i < 512; i++) gexp[i] = gexp[i - 255];
+  const mul = (a, b) => (a === 0 || b === 0) ? 0 : gexp[glog[a] + glog[b]];
+
+  const data = new TextEncoder().encode(text);
+  if (data.length > 134) return null;
+
+  let ver = 0;
+  for (let k = 1; k <= 6; k++) {
+    if (data.length <= ((VER[k].d * 8 - 12) >> 3)) { ver = k; break; }
+  }
+  if (!ver) return null;
+  const dataCw = VER[ver].d, totalCw = VER[ver].t, blocks = VER[ver].b;
+  const eccCw = (totalCw - dataCw) / blocks;
+
+  const dcw = new Uint8Array(dataCw);
+  let bitpos = 0;
+  const putBits = (value, n) => {
+    for (let i = n - 1; i >= 0; i--) {
+      if ((value >> i) & 1) dcw[bitpos >> 3] |= 0x80 >> (bitpos & 7);
+      bitpos++;
+    }
+  };
+  putBits(0x4, 4);
+  putBits(data.length, 8);
+  for (const b of data) putBits(b, 8);
+  const capBits = dataCw * 8;
+  putBits(0, Math.min(4, capBits - bitpos));
+  while (bitpos % 8) putBits(0, 1);
+  for (let i = bitpos >> 3, k = 0; i < dataCw; i++, k++) dcw[i] = (k % 2) ? 0x11 : 0xEC;
+
+  const genPoly = (n) => {
+    const g = new Uint8Array(n + 1);
+    g[0] = 1;
+    let deg = 0;
+    for (let i = 0; i < n; i++) {
+      for (let j = deg + 1; j > 0; j--) g[j] = g[j - 1] ^ mul(g[j], gexp[i]);
+      g[0] = mul(g[0], gexp[i]);
+      deg++;
+    }
+    return g.reverse();
+  };
+  const rs = (src, off, len, n) => {
+    const gen = genPoly(n), out = new Uint8Array(n);
+    for (let i = 0; i < len; i++) {
+      const factor = src[off + i] ^ out[0];
+      out.copyWithin(0, 1);
+      out[n - 1] = 0;
+      if (factor) for (let j = 0; j < n; j++) out[j] ^= mul(gen[j + 1], factor);
+    }
+    return out;
+  };
+  const per = dataCw / blocks;
+  const ecc = [];
+  for (let b = 0; b < blocks; b++) ecc.push(rs(dcw, b * per, per, eccCw));
+
+  const cw = new Uint8Array(totalCw);
+  let ci = 0;
+  for (let i = 0; i < per; i++) for (let b = 0; b < blocks; b++) cw[ci++] = dcw[b * per + i];
+  for (let i = 0; i < eccCw; i++) for (let b = 0; b < blocks; b++) cw[ci++] = ecc[b][i];
+
+  const n = 4 * ver + 17;
+  const mod = new Uint8Array(n * n), fn = new Uint8Array(n * n);
+  const set = (x, y, dark, isFn) => {
+    if (x < 0 || y < 0 || x >= n || y >= n) return;
+    mod[y * n + x] = dark ? 1 : 0;
+    if (isFn) fn[y * n + x] = 1;
+  };
+  const finder = (ox, oy) => {
+    for (let dy = -1; dy <= 7; dy++) for (let dx = -1; dx <= 7; dx++) {
+      const inRing = dx >= 0 && dx <= 6 && dy >= 0 && dy <= 6;
+      let dark = 0;
+      if (inRing) {
+        const edge = (dx === 0 || dx === 6 || dy === 0 || dy === 6);
+        const core = (dx >= 2 && dx <= 4 && dy >= 2 && dy <= 4);
+        dark = (edge || core) ? 1 : 0;
+      }
+      set(ox + dx, oy + dy, dark, 1);
+    }
+  };
+  finder(0, 0); finder(n - 7, 0); finder(0, n - 7);
+  for (let i = 8; i < n - 8; i++) { set(i, 6, (i % 2) === 0, 1); set(6, i, (i % 2) === 0, 1); }
+  if (ver >= 2) {
+    const c = 4 * ver + 10;
+    for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) {
+      const ring = (dx === -2 || dx === 2 || dy === -2 || dy === 2);
+      set(c + dx, c + dy, ring || (dx === 0 && dy === 0), 1);
+    }
+  }
+  set(8, 4 * ver + 9, 1, 1);
+  for (let i = 0; i <= 8; i++) { if (i !== 6) { set(i, 8, 0, 1); set(8, i, 0, 1); } }
+  for (let i = 0; i < 8; i++) set(n - 1 - i, 8, 0, 1);
+  for (let i = 0; i < 7; i++) set(8, n - 1 - i, 0, 1);
+
+  let bit = 0;
+  const totalBits = totalCw * 8;
+  let upward = true;
+  for (let col = n - 1; col >= 1; col -= 2) {
+    if (col === 6) col = 5;
+    for (let i = 0; i < n; i++) {
+      const y = upward ? (n - 1 - i) : i;
+      for (let c = 0; c < 2; c++) {
+        const x = col - c;
+        if (fn[y * n + x]) continue;
+        let b = 0;
+        if (bit < totalBits) b = (cw[bit >> 3] >> (7 - (bit & 7))) & 1;
+        bit++;
+        mod[y * n + x] = b;
+      }
+    }
+    upward = !upward;
+  }
+
+  const maskBit = (m, x, y) => {
+    switch (m) {
+      case 0: return ((y + x) % 2) === 0;
+      case 1: return (y % 2) === 0;
+      case 2: return (x % 3) === 0;
+      case 3: return ((y + x) % 3) === 0;
+      case 4: return ((((y / 2) | 0) + ((x / 3) | 0)) % 2) === 0;
+      case 5: return (((y * x) % 2) + ((y * x) % 3)) === 0;
+      case 6: return ((((y * x) % 2) + ((y * x) % 3)) % 2) === 0;
+      default: return (((((y + x) % 2) + ((y * x) % 3)) % 2) === 0);
+    }
+  };
+  const formatBits = (eccBits, m) => {
+    const d = (eccBits << 3) | m;
+    let rem = d;
+    for (let i = 0; i < 10; i++) rem = (rem << 1) ^ (((rem >> 9) & 1) * 0x537);
+    return (((d << 10) | (rem & 0x3FF)) ^ 0x5412) & 0x7FFF;
+  };
+  const putFormat = (g, f) => {
+    const p = (x, y, b) => { g[y * n + x] = b; };
+    for (let i = 0; i <= 5; i++) p(8, i, (f >> i) & 1);
+    p(8, 7, (f >> 6) & 1); p(8, 8, (f >> 7) & 1); p(7, 8, (f >> 8) & 1);
+    for (let i = 9; i < 15; i++) p(14 - i, 8, (f >> i) & 1);
+    for (let i = 0; i < 8; i++) p(n - 1 - i, 8, (f >> i) & 1);
+    for (let i = 8; i < 15; i++) p(8, n - 15 + i, (f >> i) & 1);
+    p(8, n - 8, 1);
+  };
+  const penalty = (g) => {
+    let score = 0;
+    const at = (x, y) => g[y * n + x];
+    for (let pass = 0; pass < 2; pass++) {
+      for (let a = 0; a < n; a++) {
+        let run = 1, prev = -1;
+        for (let b = 0; b < n; b++) {
+          const val = pass === 0 ? at(b, a) : at(a, b);
+          if (val === prev) { run++; if (run === 5) score += 3; else if (run > 5) score += 1; }
+          else { prev = val; run = 1; }
+        }
+      }
+    }
+    for (let y = 0; y < n - 1; y++) for (let x = 0; x < n - 1; x++) {
+      const val = at(x, y);
+      if (val === at(x + 1, y) && val === at(x, y + 1) && val === at(x + 1, y + 1)) score += 3;
+    }
+    const pat = [1, 0, 1, 1, 1, 0, 1];
+    for (let pass = 0; pass < 2; pass++) {
+      for (let a = 0; a < n; a++) {
+        for (let b = 0; b + 6 < n; b++) {
+          let hit = true;
+          for (let k = 0; k < 7; k++) {
+            const val = pass === 0 ? at(b + k, a) : at(a, b + k);
+            if (val !== pat[k]) { hit = false; break; }
+          }
+          if (!hit) continue;
+          let before = true, after = true;
+          for (let k = 1; k <= 4; k++) {
+            const bx = b - k, ax = b + 6 + k;
+            if (bx < 0) before = false;
+            else if ((pass === 0 ? at(bx, a) : at(a, bx)) !== 0) before = false;
+            if (ax >= n) after = false;
+            else if ((pass === 0 ? at(ax, a) : at(a, ax)) !== 0) after = false;
+          }
+          if (before || after) score += 40;
+        }
+      }
+    }
+    let dark = 0;
+    for (let i = 0; i < n * n; i++) dark += g[i];
+    const total = n * n;
+    let k = 0;
+    for (;;) {
+      const lo = (50 - 5 * (k + 1)) * total, hi = (50 + 5 * (k + 1)) * total;
+      if (dark * 100 < lo || dark * 100 > hi) k++; else break;
+      if (k > 20) break;
+    }
+    return score + 10 * k;
+  };
+
+  let best = null, bestScore = 0, bestMask = 0;
+  for (let m = 0; m < 8; m++) {
+    const g = Uint8Array.from(mod);
+    for (let y = 0; y < n; y++) for (let x = 0; x < n; x++)
+      if (!fn[y * n + x] && maskBit(m, x, y)) g[y * n + x] ^= 1;
+    putFormat(g, formatBits(1, m));
+    const sc = penalty(g);
+    if (m === 0 || sc < bestScore) { bestScore = sc; bestMask = m; best = g; }
+  }
+  return {
+    version: ver, size: n, mask: bestMask, mod: best,
+    get(x, y) { return (x < 0 || y < 0 || x >= n || y >= n) ? 0 : best[y * n + x]; },
+  };
+}
+
+function drawQr(text) {
+  const q = qrEncode(text);
+  const cv = $('qr');
+  if (!q) { $('qrWrap').hidden = true; return; }
+  const quiet = 4, scale = Math.max(3, Math.floor(260 / (q.size + quiet * 2)));
+  const px = (q.size + quiet * 2) * scale;
+  cv.width = px; cv.height = px;
+  cv.style.width = px + 'px';
+  const g = cv.getContext('2d');
+  g.fillStyle = '#fff'; g.fillRect(0, 0, px, px);
+  g.fillStyle = '#000';
+  for (let y = 0; y < q.size; y++) for (let x = 0; x < q.size; x++)
+    if (q.get(x, y)) g.fillRect((x + quiet) * scale, (y + quiet) * scale, scale, scale);
+  $('qrText').textContent = text;
+  $('qrWrap').hidden = false;
+}
+
+function buildBbSelect(cur) {
+  const sel = $('bbSel');
+  const val = Number(cur);
+  sel.textContent = '';
+  for (const w of BB_PRESETS) {
+    const o = document.createElement('option');
+    o.value = String(w);
+    o.textContent = w.toFixed(2) + ' g';
+    sel.appendChild(o);
+  }
+  const custom = document.createElement('option');
+  custom.value = 'custom';
+  custom.textContent = 'custom…';
+  sel.appendChild(custom);
+  const match = BB_PRESETS.find(w => Math.abs(w - val) < 0.0005);
+  if (match !== undefined) { sel.value = String(match); $('bbCustomWrap').hidden = true; }
+  else { sel.value = 'custom'; $('bbCustomWrap').hidden = false; $('bbCustom').value = val.toFixed(3); }
+}
+
+function sendCli(line, awaitMsg) {
+  line = String(line).trim();
+  if (!line) return false;
+  if (/^(reset|factory)\b/i.test(line) &&
+      !confirm('Command "' + line + '" erases settings on the device. Continue?')) return false;
+  logLine('> ' + line);
+  if (!Transport.send({ cmd: 'cli', line: line })) { flash('not connected'); return false; }
+  S.cliAwait = awaitMsg ? line : null;
+  S.cliAwaitMsg = awaitMsg || '';
+  return true;
+}
+
+function cliRecall(dir) {
+  const h = S.cliHist;
+  if (!h.length) return;
+  S.cliPos = clamp(S.cliPos + dir, -1, h.length - 1);
+  $('cmdInput').value = S.cliPos < 0 ? '' : h[S.cliPos];
+}
+
+function setCfg(key, value) {
+  if (!Transport.send({ cmd: 'set', key: key, value: value })) flash('not connected');
+}
+
+function wireControls() {
+  $('bbSel').addEventListener('change', () => {
+    const v = $('bbSel').value;
+    if (v === 'custom') { $('bbCustomWrap').hidden = false; $('bbCustom').focus(); return; }
+    $('bbCustomWrap').hidden = true;
+    setCfg('bb_weight_g', parseFloat(v));
+  });
+  $('bbCustom').addEventListener('change', () => {
+    const v = parseFloat($('bbCustom').value);
+    if (isNaN(v)) return;
+    setCfg('bb_weight_g', v);
+  });
+  $('unitSel').addEventListener('change', () => {
+    S.unit = $('unitSel').value;
+    setCfg('unit_primary', S.unit);
+    renderAll();
+  });
+  $('btnClear').addEventListener('click', doClear);
+  $('btnClear2').addEventListener('click', doClear);
+  $('btnCsv').addEventListener('click', exportCsv);
+  $('btnCsv2').addEventListener('click', exportCsv);
+  $('btnClearLog').addEventListener('click', () => { $('log').textContent = ''; });
+
+  $('cmdForm').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const box = $('cmdInput');
+    const line = box.value.trim();
+    if (!sendCli(line)) return;
+    S.cliHist.unshift(line);
+    if (S.cliHist.length > 40) S.cliHist.pop();
+    S.cliPos = -1;
+    box.value = '';
+  });
+  $('cmdInput').addEventListener('keydown', (e) => {
+    if (e.key === 'ArrowUp')   { e.preventDefault(); cliRecall(1); }
+    if (e.key === 'ArrowDown') { e.preventDefault(); cliRecall(-1); }
+  });
+  $('btnIrcal').addEventListener('click', () => {
+    if (!confirm('Sweep the IR LED power again? The stored values will be overwritten.')) return;
+    showTab('diag');
+    sendCli('ircal', 'LED power sweep finished');
+  });
+  $('btnSelftest').addEventListener('click', () => Transport.send({ cmd: 'selftest' }));
+  $('btnReboot').addEventListener('click', () => {
+    if (confirm('Reboot the device now?')) Transport.send({ cmd: 'reboot' });
+  });
+
+  $('btnSaveMeas').addEventListener('click', () => {
+    const dist = parseFloat($('setDist').value);
+    const off  = parseFloat($('setOffset').value);
+    if (isNaN(dist) || dist < 20 || dist > 150) { $('measErr').textContent = 'Spacing must be 20.00–150.00 mm'; return; }
+    $('measErr').textContent = '';
+    setCfg('gate_distance_mm', dist);
+    if (!isNaN(off)) setCfg('gate_offset_us', off);
+    setCfg('blocked_level', $('setLevel').value);
+    const h = $('setHost').value.trim();
+    if (h) setCfg('hostname', h);
+    const vmin = parseFloat($('setVmin').value);
+    if (isNaN(vmin) || vmin < 0.1 || vmin > 50) {
+      $('measErr').textContent = 'Lowest speed must be 0.1–50 m/s'; return;
+    }
+    setCfg('speed_min_mps', vmin);
+    setCfg('bb_check', $('setBbCheck').value === '1');
+  });
+
+  $('setWifiMode').addEventListener('change', () => setCfg('wifi_mode', $('setWifiMode').value));
+  $('btnWifiSave').addEventListener('click', () => {
+    const ssid = $('setSsid').value.trim();
+    if (!ssid) { $('wifiErr').textContent = 'Enter an SSID first'; return; }
+    $('wifiErr').textContent = '';
+    Transport.send({ cmd: 'wifi_set', ssid: ssid, pass: $('setWpass').value });
+  });
+  $('btnWifiScan').addEventListener('click', () => {
+    $('netList').textContent = 'Scanning…';
+    Transport.send({ cmd: 'wifi_scan' });
+  });
+  $('btnWifiForget').addEventListener('click', () => {
+    if (confirm('Forget the saved Wi-Fi? The device goes back to its own AP.')) Transport.send({ cmd: 'wifi_forget' });
+  });
+
+  $('btnShowAp').addEventListener('click', () => {
+    const msg = { cmd: 'ap_info' };
+    if (Transport.kind === 'ws') {
+      const auth = $('apAuth').value;
+      if (!auth) { $('apErr').textContent = 'Enter the current password to confirm it is you'; return; }
+      msg.auth = auth;
+    }
+    $('apErr').textContent = '';
+    Transport.send(msg);
+  });
+  $('btnApSave').addEventListener('click', () => {
+    const np = $('apNew').value;
+    if (np && (np.length < 8 || np.length > 63)) { $('apErr').textContent = 'The new password must be 8–63 characters'; return; }
+    if (!np && !confirm('Empty means go back to the factory password on the sticker. Continue?')) return;
+    const msg = { cmd: 'ap_pass', new: np };
+    if (Transport.kind === 'ws') {
+      const auth = $('apAuth').value;
+      if (!auth) { $('apErr').textContent = 'Enter the current password to confirm'; return; }
+      msg.auth = auth;
+    }
+    $('apErr').textContent = '';
+    Transport.send(msg);
+    $('apNew').value = '';
+  });
+
+  $('btnFactory').addEventListener('click', () => {
+    if (!confirm('Erase every setting and reboot? (The factory password on the sticker is kept.)')) return;
+    Transport.send({ cmd: 'factory_reset', confirm: true });
+  });
+
+  $('btnConnect').addEventListener('click', async () => {
+    if (Transport.state === 'connected') { await Transport.disconnect(); return; }
+    const sel = $('transportSel').value;
+    if (sel === 'ws') Transport.connectWs();
+    else if (sel === 'serial') Transport.connectSerial(true);
+    else if (await deviceServed()) Transport.connectWs();
+    else Transport.connectSerial(true);
+  });
+  $('transportSel').addEventListener('change', async () => {
+    await Transport.disconnect();
+    autoConnect();
+  });
+}
+
+function doClear() {
+  if (!confirm('Clear every measurement in this session?')) return;
+  S.shots = [];
+  renderAll();
+  Transport.send({ cmd: 'clear' });
+}
+
+function onScan(m) {
+  const box = $('netList');
+  box.textContent = '';
+  const nets = (m.nets || []).slice().sort((a, b) => b.rssi - a.rssi);
+  if (!nets.length) { box.textContent = 'No Wi-Fi found'; return; }
+  for (const nt of nets) {
+    const b = el('button');
+    b.appendChild(el('span', '', nt.ssid + (nt.open ? ' (open)' : '')));
+    b.appendChild(el('span', '', nt.rssi + ' dBm'));
+    b.addEventListener('click', () => { $('setSsid').value = nt.ssid; $('setWpass').focus(); });
+    box.appendChild(b);
+  }
+}
+
+function onApInfo(m) {
+  S.apInfo = m;
+  $('apSsid').textContent = m.ssid;
+  $('apPass').textContent = m.pass;
+  drawQr(m.qr);
+  logLine('AP ' + m.ssid + ' pass ' + m.pass + ' (factory ' + m.factory + ')');
+}
+
+function showTab(name) {
+  const tabs = Array.prototype.slice.call(document.querySelectorAll('nav.tabs button'));
+  tabs.forEach(b => b.setAttribute('aria-selected', String(b.dataset.tab === name)));
+  for (const t of ['measure', 'history', 'diag', 'settings'])
+    $('tab-' + t).hidden = (t !== name);
+  if (name === 'measure') drawChart();
+}
+
+function wireTabs() {
+  document.querySelectorAll('nav.tabs button').forEach(btn =>
+    btn.addEventListener('click', () => showTab(btn.dataset.tab)));
+}
+
+let swReg = null;
+function initPwa() {
+  if (!('serviceWorker' in navigator) || !window.isSecureContext || location.protocol === 'file:') return;
+  navigator.serviceWorker.register('sw.js').then(reg => {
+    swReg = reg;
+    if (reg.waiting) showUpdate();
+    reg.addEventListener('updatefound', () => {
+      const nw = reg.installing;
+      if (!nw) return;
+      nw.addEventListener('statechange', () => {
+        if (nw.state === 'installed' && navigator.serviceWorker.controller) showUpdate();
+      });
+    });
+    setInterval(() => reg.update().catch(() => {}), 6 * 60 * 60 * 1000);
+  }).catch(() => {});
+}
+function showUpdate() { $('updateBar').hidden = false; }
+
+let installPrompt = null;
+window.addEventListener('beforeinstallprompt', (e) => {
+  e.preventDefault();
+  installPrompt = e;
+  $('btnInstall').hidden = false;
+});
+window.addEventListener('appinstalled', () => { $('btnInstall').hidden = true; });
+
+function init() {
+  $('appver').textContent = 'v' + APP_VERSION;
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) Transport.checkAlive();
+  });
+
+  fetch('flash.html', { method: 'HEAD' })
+    .then((r) => { if (r.status === 404) $('flashCard').hidden = true; })
+    .catch(() => {});
+  wireTabs();
+  wireControls();
+  renderStats();
+  renderGates();
+  renderSys();
+  renderCal();
+  renderAbout();
+  drawChart();
+
+  $('btnInstall').addEventListener('click', async () => {
+    if (!installPrompt) return;
+    installPrompt.prompt();
+    installPrompt = null;
+    $('btnInstall').hidden = true;
+  });
+  $('btnReload').addEventListener('click', () => {
+    if (swReg && swReg.waiting) swReg.waiting.postMessage({ type: 'SKIP_WAITING' });
+    setTimeout(() => location.reload(), 300);
+  });
+  $('btnLater').addEventListener('click', () => { $('updateBar').hidden = true; });
+
+  if ('serial' in navigator) {
+    navigator.serial.addEventListener('connect', () => {
+      if (Transport.kind === 'serial' && Transport.state !== 'connected') Transport.connectSerial(false);
+    });
+    navigator.serial.addEventListener('disconnect', () => {
+      if (Transport.kind === 'serial') Transport.setState('disconnected', 'Cable unplugged');
+    });
+  } else if (!location.protocol.startsWith('http')) {
+    $('serialHint').textContent = 'This browser cannot use USB — use Chrome or Edge on a computer';
+  }
+
+  autoConnect();
+}
+document.addEventListener('DOMContentLoaded', init);
+</script>
+</body>
+</html>

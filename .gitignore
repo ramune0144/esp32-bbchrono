@@ -1,0 +1,27 @@
+# PlatformIO
+firmware/.pio/
+firmware/.vscode/
+.pio/
+.vscode/
+
+__pycache__/
+*.pyc
+
+# generated at build time
+firmware/src/web_assets.h
+web/fw/firmware.bin
+web/fw/firmware.factory.bin
+web/fw/manifest.json
+
+# host simulator
+firmware/test_host/sim
+firmware/test_host/sim.exe
+*.o
+*.obj
+
+# operating system
+Thumbs.db
+.DS_Store
+
+# Vercel
+.vercel/

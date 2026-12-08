@@ -1,0 +1,426 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Flash firmware — Chrono</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0c0e10">
+<style>
+:root{
+  --bg:#0c0e10; --slab:#15181b; --sunk:#08090a;
+  --line:#23272c; --line2:#2f353b;
+  --fg:#f3f5f3; --fg2:#a6adb4; --fg3:#6d757d;
+  --tally:#ff6a1f; --warn:#ffc53d; --bad:#ff5a5a;
+  --mono:ui-monospace,SFMono-Regular,"SF Mono",Menlo,Consolas,monospace;
+  --sans:system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans Thai","Helvetica Neue",sans-serif;
+}
+@media (prefers-color-scheme:light){
+  :root{--bg:#eceee9;--slab:#fff;--sunk:#f4f5f1;--line:#dcded7;--line2:#c7cac1;
+        --fg:#15181a;--fg2:#555c60;--fg3:#7d848a;--tally:#d9540b;--warn:#9a6700;--bad:#c62828}
+  button.primary{color:#fff}
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--fg);font-family:var(--sans);
+  font-size:15px;line-height:1.45;-webkit-font-smoothing:antialiased}
+.wrap{max-width:780px;margin:0 auto;padding:1.2rem 1rem 3rem}
+h1{font-size:1.3rem;font-weight:700;letter-spacing:-.015em;margin:0 0 .25rem}
+a{color:var(--tally)}
+.sub{color:var(--fg3);font-size:.85rem;margin-bottom:1.1rem;max-width:62ch}
+.card{background:var(--slab);border:1px solid var(--line);border-radius:12px;
+      padding:.9rem 1rem;margin-bottom:.9rem}
+.card h2{font-size:.9rem;font-weight:600;margin:0 0 .7rem;color:var(--fg2)}
+.card h2 b{display:inline-grid;place-items:center;width:1.3rem;height:1.3rem;margin-right:.45rem;
+  border-radius:5px;background:var(--sunk);border:1px solid var(--line2);
+  color:var(--tally);font-size:.76rem;vertical-align:-.25rem}
+label.row{display:flex;gap:.6rem;align-items:flex-start;padding:.45rem 0;cursor:pointer}
+label.row input{margin-top:.3rem;accent-color:var(--tally)}
+label.row .t{display:block;font-size:.92rem}
+label.row .d{display:block;color:var(--fg3);font-size:.81rem;margin-top:.15rem;line-height:1.5}
+button{font-family:inherit;font-size:.92rem;padding:.52rem 1rem;border-radius:8px;
+       border:1px solid var(--line2);background:var(--slab);color:var(--fg);cursor:pointer}
+button:hover:not(:disabled){border-color:var(--fg3)}
+button.primary{background:var(--tally);border-color:transparent;color:#1a0a02;font-weight:650}
+button.primary:hover:not(:disabled){filter:brightness(1.08)}
+button:disabled{opacity:.4;cursor:not-allowed}
+:focus-visible{outline:2px solid var(--tally);outline-offset:2px}
+.btns{display:flex;gap:.5rem;flex-wrap:wrap;margin-top:.3rem;align-items:center}
+input[type=file]{font-family:inherit;font-size:.85rem;color:var(--fg3);max-width:100%}
+input[type=text]{font-family:var(--mono);font-size:.88rem;padding:.5rem .6rem;border-radius:8px;
+                 border:1px solid var(--line2);background:var(--sunk);color:var(--fg);min-width:13rem}
+.bar{height:6px;background:var(--sunk);border:1px solid var(--line);border-radius:99px;
+     overflow:hidden;margin:.9rem 0 .45rem}
+.bar i{display:block;height:100%;width:0;background:var(--tally);transition:width .15s}
+.pct{font-family:var(--mono);font-size:.82rem;color:var(--fg3)}
+pre#log{font-family:var(--mono);font-size:.76rem;line-height:1.5;white-space:pre-wrap;
+        word-break:break-word;background:var(--sunk);color:var(--fg2);border:1px solid var(--line);
+        border-radius:10px;padding:.7rem;height:16rem;overflow:auto;margin:0}
+.note{border-left:2px solid var(--line2);background:var(--sunk);padding:.6rem .8rem;
+      border-radius:0 8px 8px 0;font-size:.84rem;line-height:1.55;color:var(--fg2);margin:.6rem 0}
+.note b{color:var(--fg)}
+.note.bad{border-color:var(--bad)}
+.note.ok{border-color:var(--tally)}
+.kv{font-family:var(--mono);font-size:.82rem;color:var(--fg3)}
+code{font-family:var(--mono);font-size:.92em;background:var(--sunk);border:1px solid var(--line);
+     border-radius:4px;padding:0 .25rem}
+.hide{display:none}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <h1>Flash the chronograph firmware</h1>
+  <div class="sub">
+    Plug the ESP32-C3 board into this computer with a USB cable, then work through the three steps below.
+    <a href="./">Back to measuring</a>
+  </div>
+
+  <div id="unsupported" class="note bad hide">
+    <b>This browser cannot flash</b> — you need <b>Chrome or Edge on a computer</b>
+    (Web Serial does not exist in Firefox, Safari or on iOS) and this page has to be served over
+    <b>https</b> or opened from a local file.
+    <div style="margin-top:.4rem">Alternative: <code>pio run -t upload</code>
+      from the firmware folder</div>
+  </div>
+
+  <div class="card">
+    <h2><b>1</b>Choose the firmware</h2>
+    <div id="hosted"></div>
+    <label class="row">
+      <input type="radio" name="fw" value="file" id="fwFile">
+      <span>
+        <span class="t">Pick a .bin file from this computer</span>
+        <span class="d">For when you built it yourself and the image is not hosted here</span>
+        <span style="display:block;margin-top:.4rem">
+          <input type="file" id="file" accept=".bin">
+        </span>
+      </span>
+    </label>
+  </div>
+
+  <div class="card">
+    <h2><b>2</b>Choose the mode</h2>
+    <label class="row">
+      <input type="radio" name="mode" value="app" checked>
+      <span>
+        <span class="t">Update the firmware — keep the settings</span>
+        <span class="d">Writes the app partition at 0x10000 only. LED calibration,
+          gate spacing and the AP password survive. Use this on a device already in service.</span>
+      </span>
+    </label>
+    <label class="row">
+      <input type="radio" name="mode" value="full">
+      <span>
+        <span class="t">New board — write the whole chip</span>
+        <span class="d">Writes bootloader, partition table and app at 0x0.
+          <b>Erases everything, including the AP password.</b> On first boot the device sweeps its LED power itself.</span>
+      </span>
+    </label>
+  </div>
+
+  <div class="card">
+    <h2><b>3</b>Flash</h2>
+    <div class="btns">
+      <button id="go" class="primary" disabled>Connect and flash</button>
+      <button id="mon" disabled>Boot log / send commands</button>
+    </div>
+    <div class="note">
+      The browser will ask which device to talk to — <b>pick the right one</b>
+      if several ESP boards are plugged in. This page checks the chip model again before writing.
+      If the board will not enter download mode, hold BOOT, tap RESET once,
+      release BOOT, and try again.
+    </div>
+    <div class="bar"><i id="barfill"></i></div>
+    <div class="pct" id="pct">ready</div>
+  </div>
+
+  <div class="card" id="cmdCard" style="display:none">
+    <h2>One setting left</h2>
+    <div class="note ok">
+      Only one thing the device cannot work out by itself: <b>measure centre-to-centre
+      between the two gate windows with calipers and send <code>dist &lt;mm&gt;</code></b>,
+      because speed scales directly with that distance. 1% off there is 1% off everywhere.
+    </div>
+    <div class="btns">
+      <input type="text" id="cmd" placeholder="dist 60.25" autocomplete="off">
+      <button id="send">Send</button>
+      <button id="doStatus">status</button>
+      <button id="doSelftest">selftest</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Log</h2>
+    <pre id="log"></pre>
+  </div>
+
+  <div class="sub">
+    The in-browser flasher is
+    <a href="https://github.com/espressif/esptool-js">esptool-js 0.7.1</a>
+    by Espressif (Apache-2.0), vendored into this repo rather than loaded from the network.
+  </div>
+</div>
+
+<script type="module">
+import { ESPLoader, Transport } from './vendor/esptool-js-0.7.1.bundle.js';
+
+const $ = (id) => document.getElementById(id);
+const APP_OFFSET = 0x10000;
+const FULL_OFFSET = 0x0;
+const MON_BAUD = 115200;
+
+let hostedFw = null;
+let pickedFile = null;
+let busy = false;
+let monPort = null, monReader = null, monStop = false;
+
+function log(s, cls) {
+  const el = $('log');
+  const span = document.createElement('span');
+  if (cls === 'warn') span.style.color = '#ffcc66';
+  if (cls === 'good') span.style.color = '#7ddc7d';
+  if (cls === 'info') span.style.color = '#79b8ff';
+  span.textContent = s;
+  el.appendChild(span);
+  el.scrollTop = el.scrollHeight;
+}
+function logLine(s, cls) { log(s + '\n', cls); }
+
+const terminal = {
+  clean() {},
+  writeLine(d) { logLine(String(d)); },
+  write(d) { log(String(d)); },
+};
+
+function setProgress(frac, text) {
+  $('barfill').style.width = Math.round(frac * 100) + '%';
+  $('pct').textContent = text;
+}
+
+async function loadHosted() {
+  try {
+    const r = await fetch('fw/manifest.json', { cache: 'no-store' });
+    if (!r.ok) return;
+    hostedFw = await r.json();
+  } catch (e) { return; }
+  const host = $('hosted');
+  const v = hostedFw.version ? ' (firmware ' + hostedFw.version + ')' : '';
+  host.innerHTML =
+    '<label class="row"><input type="radio" name="fw" value="hosted" checked>' +
+    '<span><span class="t">Use the firmware hosted on this page' + v + '</span>' +
+    '<span class="d">No local file needed, the page downloads it — ' +
+    'the image follows the mode picked in step 2</span></span></label>';
+  host.querySelector('input').addEventListener('change', updateReady);
+  updateReady();
+}
+
+function mode() {
+  return document.querySelector('input[name=mode]:checked').value;
+}
+function fwSource() {
+  const el = document.querySelector('input[name=fw]:checked');
+  return el ? el.value : null;
+}
+
+async function currentImage() {
+  const full = (mode() === 'full');
+  const address = full ? FULL_OFFSET : APP_OFFSET;
+  if (fwSource() === 'hosted') {
+    const name = full ? hostedFw.factory : hostedFw.app;
+    if (!name) throw new Error('this page hosts no image for the selected mode');
+    logLine('downloading fw/' + name + ' ...');
+    const r = await fetch('fw/' + name, { cache: 'no-store' });
+    if (!r.ok) throw new Error('could not download fw/' + name + ' (' + r.status + ')');
+    const data = new Uint8Array(await r.arrayBuffer());
+    return { data, address, name };
+  }
+  if (!pickedFile) throw new Error('no file selected yet');
+  return { data: pickedFile.data, address, name: pickedFile.name };
+}
+
+function updateReady() {
+  const ok = !busy && (fwSource() === 'hosted' || !!pickedFile);
+  $('go').disabled = !ok;
+}
+
+async function doFlash() {
+  if (busy) return;
+  let img;
+  try {
+    img = await currentImage();
+  } catch (e) {
+    logLine(String(e.message || e), 'warn');
+    return;
+  }
+
+  const full = (mode() === 'full');
+  const warn = full
+    ? '\n\nThis mode erases everything on that board (LED calibration, gate spacing, AP password)'
+    : '\n\nThis mode writes the app partition only, settings are kept';
+  if (!confirm('About to write ' + img.name + ' at 0x' +
+               img.address.toString(16) + warn + '\n\nContinue?')) return;
+
+  busy = true;
+  $('go').disabled = true;
+  $('mon').disabled = true;
+  setProgress(0, 'connecting...');
+
+  let transport = null;
+  try {
+    await stopMonitor();
+    const port = await navigator.serial.requestPort();
+    transport = new Transport(port, true);
+    const loader = new ESPLoader({
+      transport, baudrate: MON_BAUD, terminal, debugLogging: false,
+    });
+    logLine('--- connecting to the board ---', 'info');
+    const chip = await loader.main();
+    logLine('chip found: ' + chip, 'info');
+
+    if (!/C3/i.test(String(chip))) {
+      if (!confirm('This board reports itself as "' + chip +
+                   '", not an ESP32-C3\n\nThis firmware is built for the ESP32-C3. ' +
+                   'Writing it to another part will leave the board unbootable.\n\nWrite anyway?')) {
+        throw new Error('cancelled, chip model does not match');
+      }
+    }
+
+    const total = img.data.length;
+    setProgress(0, 'wrote 0 / ' + total.toLocaleString() + ' bytes');
+    await loader.writeFlash({
+      fileArray: [{ data: img.data, address: img.address }],
+      flashMode: 'keep', flashFreq: 'keep', flashSize: 'keep',
+      eraseAll: false,
+      compress: true,
+      reportProgress: (i, written, len) => {
+        setProgress(written / len,
+                    'wrote ' + written.toLocaleString() + ' / ' +
+                    len.toLocaleString() + ' bytes (' +
+                    Math.floor(100 * written / len) + '%)');
+      },
+    });
+    setProgress(1, 'write complete, resetting');
+    await loader.after('hard_reset');
+    logLine('--- flash succeeded ---', 'good');
+    logLine('a new board sweeps its IR LED power on the first boot, ' +
+            'press "Boot log" to watch it pass', 'good');
+    $('cmdCard').style.display = '';
+  } catch (e) {
+    const m = String(e && e.message ? e.message : e);
+    logLine('failed: ' + m, 'warn');
+    if (/No port selected|cancelled|NotFoundError/i.test(m)) {
+      logLine('(device selection cancelled)', 'warn');
+    } else {
+    logLine('if it will not connect: hold BOOT, tap RESET once, release BOOT, try again, ' +
+              'and close anything else holding the port (a serial monitor, another tab of this page)',
+              'warn');
+    }
+    setProgress(0, 'failed');
+  } finally {
+    if (transport) { try { await transport.disconnect(); } catch (e) {} }
+    busy = false;
+    $('mon').disabled = false;
+    updateReady();
+  }
+}
+
+async function stopMonitor() {
+  monStop = true;
+  if (monReader) { try { await monReader.cancel(); } catch (e) {} }
+  monReader = null;
+  if (monPort) { try { await monPort.close(); } catch (e) {} }
+  monPort = null;
+  $('mon').textContent = 'Boot log / send commands';
+}
+
+async function startMonitor() {
+  monStop = false;
+  try {
+    monPort = await navigator.serial.requestPort();
+    await monPort.open({ baudRate: MON_BAUD, bufferSize: 4096 });
+  } catch (e) {
+    logLine('could not open the port: ' + (e.message || e), 'warn');
+    monPort = null;
+    return;
+  }
+  $('mon').textContent = 'Stop watching';
+  $('cmdCard').style.display = '';
+  logLine('--- serial connected at ' + MON_BAUD + ' (you can type commands) ---', 'info');
+  const dec = new TextDecoder();
+  let buf = '';
+  monReader = monPort.readable.getReader();
+  try {
+    while (!monStop) {
+      const { value, done } = await monReader.read();
+      if (done) break;
+      if (!value) continue;
+      buf += dec.decode(value, { stream: true });
+      let i;
+      while ((i = buf.indexOf('\n')) >= 0) {
+        const line = buf.slice(0, i).replace(/\r$/, '');
+        buf = buf.slice(i + 1);
+        const cls = /lit=|signal=/.test(line) ? 'info'
+                  : /picked A|saved ir_power|ok\b/.test(line) ? 'good'
+                  : /error|fail|could not|cannot/i.test(line) ? 'warn' : null;
+        logLine(line, cls);
+      }
+    }
+  } catch (e) {
+    logLine('could not read serial: ' + (e.message || e), 'warn');
+  } finally {
+    try { monReader.releaseLock(); } catch (e) {}
+  }
+}
+
+async function sendCmd(text) {
+  const line = (text !== undefined ? text : $('cmd').value).trim();
+  if (!line) return;
+  if (!monPort || !monPort.writable) {
+    logLine('serial is not connected — press "Boot log / send commands" first', 'warn');
+    return;
+  }
+  const w = monPort.writable.getWriter();
+  try {
+    await w.write(new TextEncoder().encode(line + '\r\n'));
+    logLine('> ' + line, 'info');
+    if (text === undefined) $('cmd').value = '';
+  } finally {
+    w.releaseLock();
+  }
+}
+
+if (!('serial' in navigator)) {
+  $('unsupported').classList.remove('hide');
+  $('go').disabled = true;
+  $('mon').disabled = true;
+} else {
+  loadHosted();
+}
+
+$('file').addEventListener('change', async (e) => {
+  const f = e.target.files && e.target.files[0];
+  $('fwFile').checked = true;
+  if (!f) { pickedFile = null; updateReady(); return; }
+  pickedFile = { data: new Uint8Array(await f.arrayBuffer()), name: f.name };
+  logLine('selected ' + f.name + ' (' +
+          pickedFile.data.length.toLocaleString() + ' bytes)');
+  if (/factory/i.test(f.name) && mode() !== 'full') {
+    logLine('a file named factory is normally used with "New board" mode (writes at 0x0)', 'warn');
+  }
+  updateReady();
+});
+document.querySelectorAll('input[name=fw],input[name=mode]').forEach(
+  (el) => el.addEventListener('change', updateReady));
+$('go').addEventListener('click', doFlash);
+$('mon').addEventListener('click', () => {
+  if (monPort) stopMonitor(); else startMonitor();
+});
+$('send').addEventListener('click', () => sendCmd());
+$('cmd').addEventListener('keydown', (e) => { if (e.key === 'Enter') sendCmd(); });
+$('doStatus').addEventListener('click', () => sendCmd('status'));
+$('doSelftest').addEventListener('click', () => sendCmd('selftest'));
+window.addEventListener('beforeunload', () => { monStop = true; });
+updateReady();
+</script>
+</body>
+</html>

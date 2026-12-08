@@ -1,0 +1,266 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1240" height="1570" viewBox="0 0 1240 1570" role="img"
+     aria-label="chrono wiring diagram for the ESP32-C3 SuperMini">
+<style>
+  text{font-family:"Noto Sans Thai","Leelawadee UI","Segoe UI",system-ui,sans-serif;fill:#14181c}
+  .m{font-family:"Cascadia Mono",Consolas,ui-monospace,monospace}
+  .h{font-size:17px;font-weight:700}
+  .s{font-size:13px;fill:#6d757d}
+  .n{font-size:13px}
+  .w{fill:none;stroke:#2a2f35;stroke-width:2}
+  .wr{fill:none;stroke:#d12b2b;stroke-width:2}
+  .ws{fill:none;stroke:#1f6fb2;stroke-width:2}
+  .bx{fill:#ffffff;stroke:#d8dde3;stroke-width:1}
+  .cmp{fill:#ffffff;stroke:#2a2f35;stroke-width:1.6}
+</style>
+<defs>
+  <marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+    <path d="M0 0 L10 5 L0 10 z" fill="#9aa3ab"/></marker>
+  <marker id="aro" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+    <path d="M0 0 L10 5 L0 10 z" fill="#ff6a1f"/></marker>
+  <marker id="ard" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto">
+    <path d="M0 0 L10 5 L0 10 z" fill="#2a2f35"/></marker>
+  <marker id="ardb" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="5" markerHeight="5" orient="auto">
+    <path d="M10 0 L0 5 L10 10 z" fill="#2a2f35"/></marker>
+</defs>
+
+<rect width="1240" height="1570" fill="#fbfbfc"/>
+
+<text x="56" y="64" style="font-size:30px;font-weight:700">chrono wiring</text>
+<text x="56" y="94" class="s" style="font-size:15px">ESP32-C3 SuperMini · ADC mode, the default — receivers take two wires, no comparator</text>
+<line x1="56" y1="112" x2="1184" y2="112" stroke="#d8dde3"/>
+
+<rect x="56" y="140" width="1128" height="300" rx="8" class="bx"/>
+<text x="80" y="176" class="h">Physical layout</text>
+<text x="215" y="176" class="s">a BB crosses two beams; the gap between them gives speed and direction</text>
+
+<line x1="400" y1="244" x2="400" y2="214" stroke="#2a2f35" stroke-width="1"/>
+<line x1="560" y1="244" x2="560" y2="214" stroke="#2a2f35" stroke-width="1"/>
+<line x1="400" y1="226" x2="560" y2="226" stroke="#2a2f35" stroke-width="1"
+      marker-start="url(#ardb)" marker-end="url(#ard)"/>
+<text x="480" y="212" class="m" style="font-size:12px" text-anchor="middle">60 mm</text>
+
+<rect x="382" y="250" width="36" height="32" rx="4" fill="#fff4ec" stroke="#ff6a1f" stroke-width="1.6"/>
+<text x="400" y="272" text-anchor="middle" style="font-size:14px;font-weight:700;fill:#ff6a1f">A</text>
+<rect x="542" y="250" width="36" height="32" rx="4" fill="#fff4ec" stroke="#ff6a1f" stroke-width="1.6"/>
+<text x="560" y="272" text-anchor="middle" style="font-size:14px;font-weight:700;fill:#ff6a1f">B</text>
+<text x="368" y="271" class="n" text-anchor="end">IR LED</text>
+
+<rect x="382" y="378" width="36" height="32" rx="4" fill="#eef5fb" stroke="#1f6fb2" stroke-width="1.6"/>
+<text x="400" y="400" text-anchor="middle" style="font-size:14px;font-weight:700;fill:#1f6fb2">A</text>
+<rect x="542" y="378" width="36" height="32" rx="4" fill="#eef5fb" stroke="#1f6fb2" stroke-width="1.6"/>
+<text x="560" y="400" text-anchor="middle" style="font-size:14px;font-weight:700;fill:#1f6fb2">B</text>
+<text x="368" y="399" class="n" text-anchor="end">receiver</text>
+
+<line x1="400" y1="284" x2="400" y2="374" stroke="#ff6a1f" stroke-width="2" stroke-dasharray="5 4" marker-end="url(#aro)"/>
+<line x1="560" y1="284" x2="560" y2="374" stroke="#ff6a1f" stroke-width="2" stroke-dasharray="5 4" marker-end="url(#aro)"/>
+
+<line x1="170" y1="330" x2="650" y2="330" stroke="#9aa3ab" stroke-width="1.5" stroke-dasharray="7 4" marker-end="url(#ar)"/>
+<circle cx="290" cy="330" r="9" fill="#ff6a1f"/>
+<text x="290" y="312" class="s" style="font-size:11px" text-anchor="middle">BB</text>
+<text x="400" y="430" style="font-size:12px;font-weight:700" text-anchor="middle">gate A</text>
+<text x="560" y="430" style="font-size:12px;font-weight:700" text-anchor="middle">gate B</text>
+
+<text x="710" y="286" class="n">Gate spacing is configurable, 20-150 mm (default 60)</text>
+<text x="710" y="314" class="n">A BB blocking a beam raises the receiver pin voltage</text>
+<text x="710" y="342" class="n">A BB shadow lasts 50-350 microseconds</text>
+<text x="710" y="370" class="s">The OLED is optional, the device detects it and skips it</text>
+
+<rect x="56" y="468" width="1128" height="487" rx="8" class="bx"/>
+<text x="80" y="504" class="h">Board pins</text>
+<text x="196" y="504" class="s">numbers are the GPIO as silkscreened</text>
+
+<rect x="80" y="530" width="14" height="14" rx="2" fill="#ff6a1f"/>
+<text x="102" y="542" class="n">IR LED</text>
+<rect x="196" y="530" width="14" height="14" rx="2" fill="#1f6fb2"/>
+<text x="218" y="542" class="n">receiver</text>
+<rect x="296" y="530" width="14" height="14" rx="2" fill="#6b4fbb"/>
+<text x="318" y="542" class="n">OLED</text>
+<rect x="412" y="530" width="14" height="14" rx="2" fill="#2a9d5c"/>
+<text x="434" y="542" class="n">power / GND</text>
+<rect x="570" y="530" width="14" height="14" rx="2" fill="#c9cfd6"/>
+<text x="592" y="542" class="n">unused / strapping</text>
+
+<rect x="590" y="566" width="60" height="16" rx="2" fill="#c9cfd6" stroke="#9aa3ab"/>
+<text x="620" y="560" class="s" style="font-size:10px" text-anchor="middle">USB-C</text>
+<rect x="480" y="580" width="280" height="320" rx="8" fill="#ffffff" stroke="#2a2f35" stroke-width="2"/>
+<text x="620" y="642" style="font-size:18px;font-weight:700" text-anchor="middle">ESP32-C3</text>
+<text x="620" y="664" class="s" text-anchor="middle">SuperMini</text>
+<circle cx="508" cy="700" r="5" fill="#ff8a4f"/>
+<text x="522" y="704" class="s" style="font-size:10px">LED</text>
+<rect x="502" y="730" width="14" height="12" rx="2" fill="#9aa3ab"/>
+<text x="522" y="740" class="s" style="font-size:10px">BOOT</text>
+
+<rect x="464" y="611" width="16" height="18" rx="2" fill="#c9cfd6"/>
+<text x="454" y="625" class="m" style="font-size:13px" text-anchor="end">5V</text>
+<text x="392" y="625" class="s" text-anchor="end">unused</text>
+<rect x="464" y="647" width="16" height="18" rx="2" fill="#2a9d5c"/>
+<text x="454" y="661" class="m" style="font-size:13px" text-anchor="end">GND</text>
+<text x="392" y="661" class="n" text-anchor="end">GND, shared by everything</text>
+<rect x="464" y="683" width="16" height="18" rx="2" fill="#2a9d5c"/>
+<text x="454" y="697" class="m" style="font-size:13px" text-anchor="end">3V3</text>
+<text x="392" y="697" class="n" text-anchor="end">power for receivers and display</text>
+<rect x="464" y="719" width="16" height="18" rx="2" fill="#1f6fb2"/>
+<text x="454" y="733" class="m" style="font-size:13px" text-anchor="end">GPIO4</text>
+<text x="392" y="733" class="n" text-anchor="end">receiver gate B - ADC1_CH4</text>
+<rect x="464" y="755" width="16" height="18" rx="2" fill="#1f6fb2"/>
+<text x="454" y="769" class="m" style="font-size:13px" text-anchor="end">GPIO3</text>
+<text x="392" y="769" class="n" text-anchor="end">receiver gate A - ADC1_CH3</text>
+<rect x="464" y="791" width="16" height="18" rx="2" fill="#c9cfd6"/>
+<text x="454" y="805" class="m" style="font-size:13px" text-anchor="end">GPIO2</text>
+<text x="392" y="805" style="font-size:13px;fill:#d12b2b" text-anchor="end">strapping - do not use</text>
+<rect x="464" y="827" width="16" height="18" rx="2" fill="#c9cfd6"/>
+<text x="454" y="841" class="m" style="font-size:13px" text-anchor="end">GPIO1</text>
+<text x="392" y="841" class="s" text-anchor="end">free (comparator mode uses it)</text>
+<rect x="464" y="863" width="16" height="18" rx="2" fill="#c9cfd6"/>
+<text x="454" y="877" class="m" style="font-size:13px" text-anchor="end">GPIO0</text>
+<text x="392" y="877" class="s" text-anchor="end">free (comparator mode uses it)</text>
+
+<rect x="760" y="611" width="16" height="18" rx="2" fill="#ff6a1f"/>
+<text x="786" y="625" class="m" style="font-size:13px">GPIO5</text>
+<text x="856" y="625" class="n">IR LED gate A</text>
+<rect x="760" y="647" width="16" height="18" rx="2" fill="#ff6a1f"/>
+<text x="786" y="661" class="m" style="font-size:13px">GPIO6</text>
+<text x="856" y="661" class="n">IR LED gate B</text>
+<rect x="760" y="683" width="16" height="18" rx="2" fill="#6b4fbb"/>
+<text x="786" y="697" class="m" style="font-size:13px">GPIO7</text>
+<text x="856" y="697" class="n">OLED - SDA</text>
+<rect x="760" y="719" width="16" height="18" rx="2" fill="#c9cfd6"/>
+<text x="786" y="733" class="m" style="font-size:13px">GPIO8</text>
+<text x="856" y="733" class="s">onboard LED, no wiring</text>
+<rect x="760" y="755" width="16" height="18" rx="2" fill="#c9cfd6"/>
+<text x="786" y="769" class="m" style="font-size:13px">GPIO9</text>
+<text x="856" y="769" class="n">BOOT button - switch pages</text>
+<rect x="760" y="791" width="16" height="18" rx="2" fill="#6b4fbb"/>
+<text x="786" y="805" class="m" style="font-size:13px">GPIO10</text>
+<text x="856" y="805" class="n">OLED - SCL</text>
+<rect x="760" y="827" width="16" height="18" rx="2" fill="#c9cfd6"/>
+<text x="786" y="841" class="m" style="font-size:13px">GPIO20</text>
+<text x="856" y="841" class="s">free (UART RX)</text>
+<rect x="760" y="863" width="16" height="18" rx="2" fill="#c9cfd6"/>
+<text x="786" y="877" class="m" style="font-size:13px">GPIO21</text>
+<text x="856" y="877" class="s">free (UART TX)</text>
+
+<text x="80" y="936" class="s">Pin order follows the usual SuperMini silkscreen - if the board in your hand is labelled differently, trust the board</text>
+
+<rect x="56" y="985" width="362" height="430" rx="8" class="bx"/>
+<text x="80" y="1020" class="h">IR LEDs</text>
+<text x="80" y="1042" class="s">gates A and B are wired the same</text>
+
+<text x="84" y="1082" style="font-size:12px;font-weight:700;fill:#6d757d">gate A</text>
+<rect x="84" y="1100" width="68" height="28" rx="4" fill="#fff4ec" stroke="#ff6a1f" stroke-width="1.4"/>
+<text x="118" y="1119" class="m" style="font-size:13px" text-anchor="middle">GPIO5</text>
+<line x1="152" y1="1114" x2="192" y2="1114" class="w"/>
+<rect x="192" y="1102" width="56" height="24" class="cmp"/>
+<text x="220" y="1095" class="m" style="font-size:12px" text-anchor="middle">100 Ω</text>
+<line x1="248" y1="1114" x2="288" y2="1114" class="w"/>
+<path d="M288 1100 L288 1128 L316 1114 z" fill="#ff6a1f"/>
+<line x1="316" y1="1098" x2="316" y2="1130" stroke="#2a2f35" stroke-width="2.5"/>
+<line x1="322" y1="1106" x2="334" y2="1096" stroke="#ff6a1f" stroke-width="1.6" marker-end="url(#aro)"/>
+<line x1="324" y1="1116" x2="336" y2="1106" stroke="#ff6a1f" stroke-width="1.6" marker-end="url(#aro)"/>
+<line x1="316" y1="1114" x2="366" y2="1114" class="w"/>
+<line x1="366" y1="1114" x2="366" y2="1132" class="w"/>
+<line x1="352" y1="1132" x2="380" y2="1132" stroke="#2a2f35" stroke-width="2"/>
+<line x1="357" y1="1139" x2="375" y2="1139" stroke="#2a2f35" stroke-width="2"/>
+<line x1="362" y1="1146" x2="370" y2="1146" stroke="#2a2f35" stroke-width="2"/>
+<text x="366" y="1164" class="m" style="font-size:11px" text-anchor="middle">GND</text>
+
+<text x="84" y="1192" style="font-size:12px;font-weight:700;fill:#6d757d">gate B</text>
+<rect x="84" y="1210" width="68" height="28" rx="4" fill="#fff4ec" stroke="#ff6a1f" stroke-width="1.4"/>
+<text x="118" y="1229" class="m" style="font-size:13px" text-anchor="middle">GPIO6</text>
+<line x1="152" y1="1224" x2="192" y2="1224" class="w"/>
+<rect x="192" y="1212" width="56" height="24" class="cmp"/>
+<text x="220" y="1205" class="m" style="font-size:12px" text-anchor="middle">100 Ω</text>
+<line x1="248" y1="1224" x2="288" y2="1224" class="w"/>
+<path d="M288 1210 L288 1238 L316 1224 z" fill="#ff6a1f"/>
+<line x1="316" y1="1208" x2="316" y2="1240" stroke="#2a2f35" stroke-width="2.5"/>
+<line x1="322" y1="1216" x2="334" y2="1206" stroke="#ff6a1f" stroke-width="1.6" marker-end="url(#aro)"/>
+<line x1="324" y1="1226" x2="336" y2="1216" stroke="#ff6a1f" stroke-width="1.6" marker-end="url(#aro)"/>
+<line x1="316" y1="1224" x2="366" y2="1224" class="w"/>
+<line x1="366" y1="1224" x2="366" y2="1242" class="w"/>
+<line x1="352" y1="1242" x2="380" y2="1242" stroke="#2a2f35" stroke-width="2"/>
+<line x1="357" y1="1249" x2="375" y2="1249" stroke="#2a2f35" stroke-width="2"/>
+<line x1="362" y1="1256" x2="370" y2="1256" stroke="#2a2f35" stroke-width="2"/>
+<text x="366" y="1274" class="m" style="font-size:11px" text-anchor="middle">GND</text>
+
+<text x="80" y="1318" class="n">100 Ohm resistor (110 is fine)</text>
+<text x="80" y="1344" class="s">the firmware dims the LEDs with PWM</text>
+<text x="80" y="1370" class="s">run ircal once after assembly</text>
+
+<rect x="439" y="985" width="362" height="430" rx="8" class="bx"/>
+<text x="463" y="1020" class="h">Receiver</text>
+<text x="463" y="1042" class="s">phototransistor, two wires only</text>
+<text x="463" y="1062" class="s">gate A uses GPIO3 and gate B uses GPIO4</text>
+
+<rect x="572" y="1092" width="96" height="28" rx="4" fill="#eef8f1" stroke="#2a9d5c" stroke-width="1.4"/>
+<text x="620" y="1111" class="m" style="font-size:13px" text-anchor="middle">3V3</text>
+<line x1="620" y1="1120" x2="620" y2="1148" class="wr"/>
+<rect x="608" y="1148" width="24" height="56" class="cmp"/>
+<text x="646" y="1170" class="m" style="font-size:12px">R_L</text>
+<text x="646" y="1188" class="m" style="font-size:12px">4.7k–10k</text>
+<line x1="620" y1="1204" x2="620" y2="1266" class="w"/>
+<circle cx="620" cy="1236" r="4.5" fill="#2a2f35"/>
+<line x1="620" y1="1236" x2="544" y2="1236" class="ws"/>
+<rect x="466" y="1222" width="78" height="28" rx="4" fill="#eef5fb" stroke="#1f6fb2" stroke-width="1.4"/>
+<text x="505" y="1241" class="m" style="font-size:13px" text-anchor="middle">GPIO3</text>
+<text x="505" y="1266" class="m" style="font-size:10px;fill:#6d757d" text-anchor="middle">ADC1_CH3</text>
+
+<circle cx="620" cy="1292" r="26" fill="#ffffff" stroke="#2a2f35" stroke-width="1.6"/>
+<line x1="608" y1="1276" x2="608" y2="1308" stroke="#2a2f35" stroke-width="2.5"/>
+<polyline points="620,1266 620,1274 608,1282" class="w"/>
+<polyline points="608,1302 620,1310 620,1318" class="w"/>
+<path d="M612 1300 L621 1306 L613 1308 z" fill="#2a2f35"/>
+<text x="498" y="1300" style="font-size:11px;fill:#ff6a1f" text-anchor="end">IR light</text>
+<line x1="556" y1="1278" x2="586" y2="1288" stroke="#ff6a1f" stroke-width="1.6" marker-end="url(#aro)"/>
+<line x1="556" y1="1296" x2="586" y2="1306" stroke="#ff6a1f" stroke-width="1.6" marker-end="url(#aro)"/>
+<text x="656" y="1292" class="s" style="font-size:11px">collector on top</text>
+<text x="656" y="1308" class="s" style="font-size:11px">emitter to GND</text>
+
+<line x1="620" y1="1318" x2="620" y2="1348" class="w"/>
+<line x1="606" y1="1348" x2="634" y2="1348" stroke="#2a2f35" stroke-width="2"/>
+<line x1="611" y1="1355" x2="629" y2="1355" stroke="#2a2f35" stroke-width="2"/>
+<line x1="616" y1="1362" x2="624" y2="1362" stroke="#2a2f35" stroke-width="2"/>
+<text x="620" y="1382" class="m" style="font-size:11px" text-anchor="middle">GND</text>
+
+<rect x="822" y="985" width="362" height="430" rx="8" class="bx"/>
+<text x="846" y="1020" class="h">OLED 0.96 inch</text>
+<text x="846" y="1042" class="s">four-wire I2C, optional</text>
+
+<rect x="1004" y="1080" width="166" height="142" rx="6" class="cmp"/>
+<rect x="1058" y="1092" width="100" height="70" rx="2" fill="#15181b"/>
+<text x="1087" y="1208" class="s" style="font-size:10px" text-anchor="middle">SSD1306 / SH1106</text>
+
+<rect x="846" y="1094" width="94" height="28" rx="4" fill="#eef8f1" stroke="#2a9d5c" stroke-width="1.4"/>
+<text x="893" y="1113" class="m" style="font-size:13px" text-anchor="middle">3V3</text>
+<line x1="940" y1="1108" x2="998" y2="1108" class="wr"/>
+<rect x="996" y="1102" width="8" height="12" fill="#2a2f35"/>
+<text x="1012" y="1112" class="m" style="font-size:11px">VCC</text>
+
+<rect x="846" y="1122" width="94" height="28" rx="4" fill="#eef8f1" stroke="#2a9d5c" stroke-width="1.4"/>
+<text x="893" y="1141" class="m" style="font-size:13px" text-anchor="middle">GND</text>
+<line x1="940" y1="1136" x2="998" y2="1136" class="w"/>
+<rect x="996" y="1130" width="8" height="12" fill="#2a2f35"/>
+<text x="1012" y="1140" class="m" style="font-size:11px">GND</text>
+
+<rect x="846" y="1150" width="94" height="28" rx="4" fill="#f3effb" stroke="#6b4fbb" stroke-width="1.4"/>
+<text x="893" y="1169" class="m" style="font-size:13px" text-anchor="middle">GPIO10</text>
+<line x1="940" y1="1164" x2="998" y2="1164" stroke="#6b4fbb" stroke-width="2"/>
+<rect x="996" y="1158" width="8" height="12" fill="#2a2f35"/>
+<text x="1012" y="1168" class="m" style="font-size:11px">SCL</text>
+
+<rect x="846" y="1178" width="94" height="28" rx="4" fill="#f3effb" stroke="#6b4fbb" stroke-width="1.4"/>
+<text x="893" y="1197" class="m" style="font-size:13px" text-anchor="middle">GPIO7</text>
+<line x1="940" y1="1192" x2="998" y2="1192" stroke="#6b4fbb" stroke-width="2"/>
+<rect x="996" y="1186" width="8" height="12" fill="#2a2f35"/>
+<text x="1012" y="1196" class="m" style="font-size:11px">SDA</text>
+
+<text x="846" y="1272" style="font-size:13px;fill:#d12b2b">VCC goes to 3V3, not 5V</text>
+<text x="846" y="1300" class="n">switch pages with the BOOT button</text>
+<text x="846" y="1328" class="s">image shifted 2 px sideways = SH1106</text>
+<text x="846" y="1352" class="s">run disp sh1106 on and reboot</text>
+<text x="846" y="1378" class="s">upside down = disp rot on</text>
+
+<line x1="56" y1="1445" x2="1184" y2="1445" stroke="#d8dde3"/>
+<text x="56" y="1478" style="font-size:14px;fill:#d12b2b">Never use GPIO2 / GPIO8 / GPIO9 for an LED or a receiver - they are strapping pins</text>
+<text x="56" y="1506" class="s">Comparator mode (build with -DRX_MODE_COMPARATOR) uses different pins: RX_DIG on GPIO3/4 and RX_ANA on GPIO0/1 - see the README</text>
+<text x="56" y="1532" style="font-size:12px;fill:#9aa3ab">Every pin here matches firmware/src/config.h - change a pin there and this drawing has to change too</text>
+</svg>
