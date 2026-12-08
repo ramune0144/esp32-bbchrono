@@ -48,10 +48,10 @@ receiver, the ADC and the shadow detector.
 | Part | Qty | Notes |
 |---|---|---|
 | ESP32-C3 SuperMini | 1 | 4 MB flash; the build uses the `huge_app` partition table |
-| 5 mm 940 nm IR LED | 2 | emitters, not receivers |
-| 5 mm phototransistor for 940 nm | 2 | two legs, not a module with a digital output |
+| 3 mm 940 nm IR LED | 2 | emitters, not receivers; 5 mm works the same if your enclosure takes it |
+| 3 mm phototransistor for 940 nm | 2 | two legs, not a module with a digital output |
 | 100 Ω resistor | 2 | in series with each LED |
-| 4.7 kΩ to 10 kΩ resistor | 2 | receiver pull-up, anything in that range |
+| 10 kΩ resistor | 2 | receiver pull-up; both gates must use the same value |
 | 0.96" I2C OLED, SSD1306 or SH1106 | 0 or 1 | optional; the firmware probes for it and carries on without it |
 | USB-C cable and a power bank | 1 | the device runs from USB |
 | An enclosure that blocks ambient light | 1 | sunlight on a receiver stops it working |
@@ -59,6 +59,11 @@ receiver, the ADC and the shadow detector.
 The LED and phototransistor do not have to be particular parts, as long as they
 are a matched pair at the same wavelength. 940 nm is the usual choice. The
 `ircal` command then finds the LED power that suits whatever receiver you used.
+
+Use the same pull-up value on both gates. The pull-up sets how many volts the
+receiver gives per unit of light, so 10 kΩ on one gate and 4.7 kΩ on the other
+leaves one gate reading about twice the signal of the other, and `ircal` runs out
+of range on the weaker side.
 
 ## Wiring
 
