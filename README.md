@@ -54,7 +54,7 @@ receiver, the ADC and the shadow detector.
 | 10 kΩ resistor | 2 | receiver pull-up; both gates must use the same value |
 | 0.96" I2C OLED, SSD1306 or SH1106 | 0 or 1 | optional; the firmware probes for it and carries on without it |
 | USB-C cable and a power bank | 1 | the device runs from USB |
-| An enclosure that blocks ambient light | 1 | sunlight on a receiver stops it working |
+| An enclosure that blocks ambient light | 1 | a printable one is linked below; sunlight on a receiver stops it working |
 
 The LED and phototransistor do not have to be particular parts, as long as they
 are a matched pair at the same wavelength. 940 nm is the usual choice. The
@@ -64,6 +64,21 @@ Use the same pull-up value on both gates. The pull-up sets how many volts the
 receiver gives per unit of light, so 10 kΩ on one gate and 4.7 kΩ on the other
 leaves one gate reading about twice the signal of the other, and `ircal` runs out
 of range on the weaker side.
+
+## Enclosure
+
+A printed one is published on MakerWorld, with the tripod threads, the IR
+pockets and the OLED window already in it.
+
+https://makerworld.com/en/models/3775937-airsoft-chronograph
+
+That one takes 3 mm IR parts and four M3 x 16 screws, and the OLED is not
+optional with its lid, because the window is cut through it. It has no light
+hoods, so use it indoors or in shade.
+
+Any enclosure works as long as it is opaque and holds each emitter facing its
+receiver across the BB path. Build it in black. Light coloured or translucent
+walls let sunlight through onto the receivers.
 
 ## Wiring
 
