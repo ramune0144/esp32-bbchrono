@@ -43,6 +43,7 @@ void resume();
 bool gateBlockedNow(uint8_t g);
 bool beamBlockedTooLong();
 uint32_t errorCount();
+uint32_t queueDrops();
 uint32_t isrCount(uint8_t g);
 bool     pinLevel(uint8_t g);
 

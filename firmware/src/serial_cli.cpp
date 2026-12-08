@@ -528,6 +528,8 @@ void handleText(const String& raw) {
       out("stream: DMA overflows " + String(gates::dmaOverflowCount()) + "  restarts " +
           String(gates::adcRestarts()) + "  shadow detector " +
           String(gates::isPaused() ? "paused" : "running"));
+      out("event queue: dropped " + String(gates::queueDrops()) +
+          "  (shots thrown away because the measure task could not keep up)");
       for (int g = 0; g < 2; g++) {
         const int base = gates::baselineCounts((uint8_t)g);
         const int thr  = gates::thresholdCounts((uint8_t)g);
@@ -560,6 +562,7 @@ void handleText(const String& raw) {
         " -> A " + String(gates::gateBlockedNow(GATE_A) ? "BLOCKED" : "clear") +
         ", B " + String(gates::gateBlockedNow(GATE_B) ? "BLOCKED" : "clear"));
     out("ISR edges: A=" + String(gates::isrCount(GATE_A)) + " B=" + String(gates::isrCount(GATE_B)));
+    out("event queue: dropped " + String(gates::queueDrops()));
     for (int g = 0; g < 2; g++) {
       bool up = false, dn = false;
       gates::probePulls((uint8_t)g, up, dn);

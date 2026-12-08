@@ -292,6 +292,7 @@ bool gateBlockedNow(uint8_t g) {
 
 bool     beamBlockedTooLong() { return s_tooLong; }
 uint32_t errorCount()         { return s_errCount; }
+uint32_t queueDrops()         { return s_dropCount; }
 uint32_t isrCount(uint8_t g)  { return s_isrCount[g & 1]; }
 
 bool pinLevel(uint8_t g) {

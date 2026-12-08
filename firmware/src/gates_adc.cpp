@@ -93,6 +93,7 @@ volatile uint32_t s_accN[2]   = {0, 0};
 
 RawEvent s_q[16];
 volatile uint8_t s_qh = 0, s_qt = 0;
+volatile uint32_t s_qdrops = 0;
 
 uint16_t s_trace[2][TRACE_SAMPLES];
 volatile int  s_tracePos = TRACE_SAMPLES;
@@ -104,7 +105,7 @@ inline int32_t thrEndOf(const Det& d) { return (d.thr * SHADOW_END_FRAC_PCT) / 1
 
 void pushRaw(const RawEvent& ev) {
   const uint8_t nh = (uint8_t)((s_qh + 1) % 16);
-  if (nh == s_qt) return;
+  if (nh == s_qt) { s_qdrops++; return; }
   s_q[s_qh] = ev;
   s_qh = nh;
 }
@@ -113,6 +114,7 @@ void pushError(uint8_t first, uint8_t flags) {
   RawEvent ev{};
   ev.first = first;
   ev.flags = flags;
+  ev.t_us  = (uint64_t)esp_timer_get_time();
   pushRaw(ev);
   s_errors++;
 }
@@ -147,7 +149,10 @@ void onShadow(const ShadowEv& ev) {
   out.dt_cycles = (uint32_t)(dt * CHRONO_TICKS_PER_US + 0.5);
   out.sh1_cycles = (uint32_t)(s_first.dur_us * CHRONO_TICKS_PER_US + 0.5);
   out.sh2_cycles = (uint32_t)(ev.dur_us * CHRONO_TICKS_PER_US + 0.5);
-  out.t1_cycles  = (uint32_t)(s_first.baseIdx * CHRONO_TICKS_PER_US);
+  out.t1_cycles  = (uint32_t)(s_first.baseIdx * s_tickUs * CHRONO_TICKS_PER_US);
+  const uint64_t nowUs = (uint64_t)esp_timer_get_time();
+  const uint64_t ageUs = (uint64_t)((double)(int64_t)(s_idx - s_first.baseIdx) * s_tickUs);
+  out.t_us       = (nowUs > ageUs) ? (nowUs - ageUs) : nowUs;
   pushRaw(out);
   s_state = PS_IDLE;
   s_holdoffUntil = ev.baseIdx + (uint64_t)(HOLDOFF_US / s_tickUs);
@@ -450,8 +455,7 @@ bool pop(RawEvent& ev) {
   if (s_qt == s_qh) return false;
   ev = s_q[s_qt];
   s_qt = (uint8_t)((s_qt + 1) % 16);
-  ev.t_ms = millis();
-  ev.t_us = (uint64_t)esp_timer_get_time();
+  ev.t_ms = (uint32_t)(ev.t_us / 1000ULL);
   return true;
 }
 
@@ -481,6 +485,7 @@ bool beamBlockedTooLong() {
 }
 
 uint32_t errorCount() { return s_errors; }
+uint32_t queueDrops() { return s_qdrops; }
 uint32_t isrCount(uint8_t g) { return s_det[g & 1].shadows; }
 bool pinLevel(uint8_t g) { return gateBlockedNow(g); }
 
