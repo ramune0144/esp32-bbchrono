@@ -1,4 +1,4 @@
-const CACHE_VERSION = 'chrono-v1.4.0';
+const CACHE_VERSION = 'chrono-v1.5.0';
 const ASSETS = [
   './',
   'index.html',
@@ -36,6 +36,19 @@ self.addEventListener('fetch', (e) => {
 
   e.respondWith((async () => {
     const cache = await caches.open(CACHE_VERSION);
+
+    if (url.pathname.includes('/fw/')) {
+      const init = url.pathname.endsWith('.json') ? { cache: 'no-store' } : undefined;
+      try {
+        const res = await fetch(req, init);
+        if (res && res.ok) cache.put(req, res.clone()).catch(() => {});
+        return res;
+      } catch (_) {
+        const off = await cache.match(req, { ignoreSearch: true });
+        return off || new Response('offline', { status: 503, statusText: 'offline' });
+      }
+    }
+
     const hit = await cache.match(req, { ignoreSearch: true });
     const fetchAndUpdate = fetch(req).then(res => {
       if (res && res.ok) cache.put(req, res.clone()).catch(() => {});
